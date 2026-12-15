@@ -275,14 +275,11 @@ export function CancerSignalApp() {
     canReconcile: attempt?.patientId === pid, canResume: attempt?.patientId === pid && !!attempt?.noteId,
   };
   return (
-    <div className="flex min-h-screen flex-col bg-page text-ink">
+    <div className="desktop">
       <DemoBar view={view} onView={v => { if (!busy.current) setView(v); }} useCS={useCS}
         onToggleCS={() => { if (!busy.current) setUseCS(v => !v); }} source={source}
         onSource={ALLOW_PROTOTYPE_DATASET ? s => { if (!busy.current && s !== source) { resetDemo(); setPid(""); setSource(s); queueVersion.current++; } } : undefined}
         onReset={resetDemo} />
-      <p role="status" className="m-0 border-b border-line bg-side px-6 py-2 text-sm text-mute">
-        {source === "backend" ? "Backend demo · canonical PostgreSQL patients only. Legacy datasets are excluded." : "Prototype only · canned patients and findings; actions are not saved to PostgreSQL."}
-      </p>
       {view === "nurse" ? <NurseView s={state} on={{
         pickPatient, tab: setTab, note: text => { if (!busy.current) setNotes(n => ({ ...n, [pid]: text })); }, save,
         ack: () => setVisit(v => ({ ...v, acked: true, closed: false })), close: () => setVisit(v => ({ ...v, closed: true })),

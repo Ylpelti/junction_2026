@@ -90,7 +90,9 @@ test("live queue failure never displays plausible prototype requests", async ({ 
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await expect(page.getByText(/Review queue unavailable/)).toBeVisible();
   await expect(page.locator("ol > li")).toHaveCount(0);
+  await page.getByRole("button", { name: "Demo settings" }).click();
   await page.getByRole("button", { name: "Prototype data", exact: true }).click();
+  await page.keyboard.press("Escape");
   await expect(page.getByText("Demo data").first()).toBeVisible();
 });
 test("selecting the active patient preserves the loaded analysis", async ({ page }) => {

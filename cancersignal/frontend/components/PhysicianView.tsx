@@ -95,12 +95,8 @@ export function PhysicianView({ queue, history = [], busy, decisions, onDecide, 
   const waiting = queue.filter((q) => !decisions[q.key]).length;
   return (
     <>
-      <header className="flex flex-wrap items-center gap-4 bg-header px-6 py-2.5 text-white">
-        <span className="text-[15px] font-bold tracking-[0.01em]">Health Centre · Patient Record System</span>
-        <span className="text-[12.5px] text-[#D1D5DB]">(fictional demo)</span>
-        <span className="ml-auto text-[13px] text-[#E5E7EB]">Dr M. Salo · Physician on duty</span>
-      </header>
-      <main className="box-border flex w-full max-w-[1100px] flex-col gap-3.5 px-6 py-5">
+      <main className="chart glass queue">
+        <span className="text-sm text-mute">Dr M. Salo · Physician on duty</span>
         <div className="flex flex-wrap items-baseline gap-3.5">
           <h1 className="m-0 text-xl font-bold">Consultation queue</h1>
           <span className="text-[13.5px] text-mute">{waiting} waiting · sorted by urgency</span>

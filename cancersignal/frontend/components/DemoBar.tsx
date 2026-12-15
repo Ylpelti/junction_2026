@@ -10,63 +10,43 @@ type Props = {
   onReset: () => void;
 };
 
-function Pill({ on, label, onClick, title }: { on: boolean; label: string; onClick: () => void; title?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      title={title}
-      className={`min-h-11 cursor-pointer rounded-lg border px-3 py-1.5 text-[13px] font-semibold ${
-        on ? "border-[#F3F4F6] bg-[#F3F4F6] text-ink" : "border-bar-line bg-transparent text-[#E5E7EB]"
-      }`}
-    >
-      {label}
-    </button>
-  );
-}
-
 export function DemoBar({ view, onView, useCS, onToggleCS, source, onSource, onReset }: Props) {
+  const prototype = source === "prototype";
   return (
-    <div className="flex flex-wrap items-center gap-3 bg-bar px-6 py-2.5 text-[#E5E7EB]" role="region" aria-label="Demo controls">
-      <span className="text-xs font-bold tracking-[0.08em] text-[#C4B5FD] uppercase">Demo controls</span>
-      <span className="text-[12.5px] text-[#C9CED6]">
-        Not part of the product · all patients are synthetic · compare today&apos;s practice with CancerSignal
-      </span>
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={onReset}
-          title="Resets the screen only. Notes already saved to the backend stay in its database."
-          className="min-h-11 cursor-pointer rounded-lg border border-[#F87171] bg-transparent px-3 py-1.5 text-[13px] font-semibold text-[#FCA5A5]"
-        >
-          Reset demo
-        </button>
-        <Pill on={view === "nurse"} label="Nurse view" onClick={() => onView("nurse")} />
-        <Pill on={view === "doctor"} label="Physician view" onClick={() => onView("doctor")} />
-        {onSource && (
-          <>
-            <Pill on={source === "backend"} label="Backend data" onClick={() => onSource("backend")} title="Patients and analysis from the FastAPI backend" />
-            <Pill
-              on={source === "prototype"}
-              label="Prototype data"
-              onClick={() => onSource("prototype")}
-              title="Canned patients and results from the design prototype; no backend calls"
-            />
-          </>
-        )}
-        <button
-          type="button"
-          onClick={onToggleCS}
-          aria-pressed={useCS}
-          className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full border border-bar-line bg-transparent py-1 pr-3 pl-1.5 text-[13px] text-[#F3F4F6]"
-        >
-          <span className={`box-border flex h-5 w-9 items-center rounded-full p-0.5 ${useCS ? "bg-[#7C3AED]" : "bg-mute-3"}`} aria-hidden="true">
-            <span className={`h-4 w-4 rounded-full bg-white transition-[margin] ${useCS ? "ml-4" : "ml-0"}`} />
-          </span>
-          <span className="font-semibold">{useCS ? "With CancerSignal" : "Current practice (no CancerSignal)"}</span>
+    <header className="toolbar">
+      <div className="wordmark">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="currentColor" />
+          <path d="M5 19h7l4-11 5 20 3-9h7" fill="none" stroke="white" strokeWidth="2.4" strokeLinejoin="round" />
+        </svg>
+        CancerSignal
+      </div>
+      <div className="roles" role="group" aria-label="Workspace">
+        <button aria-label="Nurse view" aria-pressed={view === "nurse"} onClick={() => onView("nurse")}>Nurse</button>
+        <button aria-label="Physician view" aria-pressed={view === "doctor"} onClick={() => onView("doctor")}>Physician</button>
+      </div>
+      <div className="tools">
+        <div role="status" className="text-right text-xs text-mute">
+          <strong>{prototype ? "Prototype · sample findings" : "Backend demo · saved records"}</strong>
+          <div>Synthetic patients{prototype && " · session only"}</div>
+        </div>
+        <button popoverTarget="settings" aria-label="Demo settings" title="Demo settings" className="settings-button">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+            <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
+          </svg>
         </button>
       </div>
-    </div>
+      <div id="settings" popover="auto" aria-label="Demo settings">
+        <strong>Demo settings</strong>
+        <button aria-pressed={useCS} onClick={onToggleCS}>
+          {useCS ? "With CancerSignal" : "Current practice (no CancerSignal)"}
+        </button>
+        {onSource && <button onClick={() => onSource(prototype ? "backend" : "prototype")}>
+          {prototype ? "Backend data" : "Prototype data"}
+        </button>}
+        <button onClick={onReset}>Reset demo</button>
+        <p className="text-xs text-mute">Switching datasets resets the workspace. Saved backend notes are retained.</p>
+      </div>
+    </header>
   );
 }

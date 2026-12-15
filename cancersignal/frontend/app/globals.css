@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
-/* Palette from docs/design/Main.dc.html. */
+/* Workspace and clinical state colors */
 @theme {
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-page: #e9ecf0;
-  --color-ink: #111827;
+  --color-ink: #132f42;
   --color-ink-2: #1f2937;
-  --color-mute: #374151;
-  --color-mute-2: #4b5563;
+  --color-mute: #40596a;
+  --color-mute-2: #506576;
   --color-mute-3: #6b7280;
   --color-line: #d9dde3;
   --color-line-2: #e3e6eb;
@@ -17,15 +17,15 @@
   --color-chip: #eef0f3;
   --color-side: #f7f8fa;
 
-  --color-brand: #0b5cad;
-  --color-brand-dark: #0b3a6b;
-  --color-brand-soft: #e3ecf7;
+  --color-brand: #006c77;
+  --color-brand-dark: #064b54;
+  --color-brand-soft: #d7efef;
   --color-brand-tint: #f3f8fd;
   --color-brand-line: #b7d3f0;
 
   --color-bar: #1f2430;
   --color-bar-line: #4b5263;
-  --color-header: #2f3b4c;
+  --color-header: #00636d;
 
   --color-badge-fg: #7c2d12;
   --color-badge-bg: #fde7c8;
@@ -111,4 +111,118 @@ button:focus-visible {
   .cs-banner {
     animation: none;
   }
+}
+
+.desktop {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 0% 50%, #96d4d7, transparent 53%),
+    radial-gradient(ellipse at 98% 90%, #a7bddc, transparent 55%),
+    linear-gradient(120deg, #c8ddeb, #edf5f8 65%, #cae7e8) fixed;
+  padding: clamp(10px, 2vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.glass, .toolbar, #settings {
+  border-radius: 20px;
+  background: rgb(249 253 255 / 73%);
+  border: 1px solid #ffffffd9;
+  box-shadow: 0 12px 36px #214c7010, 0 2px 4px #204a6610;
+  backdrop-filter: blur(26px) saturate(125%);
+}
+.toolbar, .wordmark, .roles, .tools, .identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.toolbar {
+  padding: 12px 18px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.wordmark { font-size: 20px; font-weight: 720; letter-spacing: -.75px; }
+.wordmark svg { color: var(--color-brand); }
+.roles { gap: 2px; padding: 4px; background: #294d7010; border-radius: 13px; }
+.toolbar button { cursor: pointer; border-radius: 10px; font-size: 14px; font-weight: 600; }
+.roles button { padding: 8px 22px; color: var(--color-mute); }
+.roles button[aria-pressed=true], .settings-button {
+  background: #fff;
+  color: var(--color-brand-dark);
+  box-shadow: 0 2px 5px #143b501a;
+}
+.settings-button { padding: 10px; }
+#settings {
+  position: fixed;
+  inset: 100px 3vw auto auto;
+  padding: 18px;
+  width: min(292px,94vw);
+  background: #f7fcfffa;
+  box-shadow: 0 14px 50px #062e4933;
+}
+#settings button { display: block; width: 100%; margin: 8px 0; padding: 10px; background: #e6eff4; }
+#settings button[aria-pressed=true] { color: white; background: var(--color-header); }
+.toolbar button:hover, .chart button:enabled:hover { filter: brightness(.94); }
+.workspace {
+  display: grid;
+  grid-template-columns: clamp(270px,24vw,355px) minmax(0,1fr);
+  flex: 1;
+  gap: 18px;
+}
+.schedule, .chart { display: flex; flex-direction: column; min-width: 0; }
+.schedule { padding: 22px 12px; gap: 6px; background: #f5fcff99; }
+.schedule > div { flex-wrap: wrap; gap: 4px; margin: 0 4px 8px; }
+.schedule > div > span:first-child { font-size: 17px; letter-spacing: -.4px; }
+.schedule button { flex-shrink: 0; padding: 15px 12px; border-radius: 14px; border-color: transparent; background: transparent; }
+.schedule button:hover { background: #ffffff80; }
+.schedule button[aria-pressed=true] {
+  background: #ffffffed;
+  box-shadow: inset 4px 0 var(--color-brand), 0 4px 14px #143b5010;
+}
+.time { font-size: 13px; font-weight: 650; color: var(--color-brand-dark); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.time:empty { display: none; }
+.chart { padding: clamp(16px,2vw,32px); gap: 18px; overflow-wrap: anywhere; }
+.queue { width: min(100%,1120px); margin-inline: auto; }
+.identity { flex-wrap: wrap; gap: 16px; }
+.avatar {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg,#c7eee8,#bdd9ed);
+  color: #155663;
+  font-size: 19px;
+  font-weight: 650;
+}
+.chart h1 { font-size: 24px; font-weight: 680; letter-spacing: -.7px; }
+.visit { margin-left: auto; font-size: 15px; font-weight: 600; }
+.visit span { display: block; font-size: 12px; color: var(--color-mute-2); font-weight: 500; }
+.chart [role=tab]:hover { background: #ffffff80; }
+.chart section[aria-label="New note"], .chart article.bg-white {
+  border-color: white;
+  background: #ffffffbf;
+  box-shadow: 0 3px 12px #1633450a;
+  border-radius: 15px;
+}
+.chart textarea { background: #f8fbfd; border-color: #cddce4; padding: 16px; }
+.chart .bg-header { min-width: 105px; box-shadow: 0 3px 7px #00636d22; }
+@media (max-width: 850px) {
+  .roles { order: 3; width: 100%; }
+  .roles button { flex: 1; }
+  .workspace { grid-template-columns: minmax(0,1fr); align-content: start; }
+  .schedule { max-height: 210px; overflow-y: auto; padding: 10px; }
+  .schedule > div { margin: 0; }
+  .visit { margin-left: 0; }
+}
+@media (max-width: 520px) {
+  .tools { display: contents; }
+  .settings-button { order: 1; }
+  .tools > div { order: 2; width: 100%; text-align: left; }
+  .toolbar { gap: 8px; padding: 10px 14px; }
+  .visit { width: 100%; }
+  .identity { column-gap: 16px; }
+  .chart [role=tab] { padding-inline: 8px; }
+  .identity { gap: 8px; }
+  .avatar { display: none; }
 }

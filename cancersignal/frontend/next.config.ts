@@ -8,6 +8,7 @@ const backendOrigin = (configuredApiOrigin || (
 )).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   async rewrites() {
     return [
       { source: "/api/v1/:path*", destination: `${backendOrigin}/api/v1/:path*` },

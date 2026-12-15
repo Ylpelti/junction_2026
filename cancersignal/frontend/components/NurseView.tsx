@@ -118,13 +118,6 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
 
   return (
     <>
-      <header className="flex flex-wrap items-center gap-4 bg-header px-6 py-2.5 text-white">
-        <span className="text-[15px] font-bold tracking-[0.01em]">Health Centre · Patient Record System</span>
-        <span className="text-[12.5px] text-[#D1D5DB]">(fictional demo)</span>
-        <span className="ml-auto text-[13px] text-[#E5E7EB]">Nurse H. Virtanen · Room 2</span>
-        {s.useCS && <StatusPill s={s} />}
-      </header>
-
       {s.pending && res?.status === "review" && s.patient && (
         <div role="alert" className="cs-banner flex flex-wrap items-center gap-3.5 border-b-2 border-amber-edge bg-amber-banner px-6 py-3.5">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#78350F" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -141,10 +134,10 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
         </div>
       )}
 
-      <div className="flex flex-1 flex-wrap items-stretch">
-        <nav aria-label="Today's appointments" className="box-border flex flex-[1_1_270px] flex-col gap-1.5 border-r border-line bg-side px-3 py-4 md:flex-[0_0_270px]">
+      <div className="workspace">
+        <nav aria-label="Today's appointments" className="schedule glass">
           <div className="flex items-baseline justify-between px-1.5 pb-1.5">
-            <span className="text-sm font-bold">{s.source === "backend" ? "Patients" : "Appointments · prototype"}</span>
+            <span className="text-sm font-bold">{s.source === "backend" ? "Patients" : "Appointments"}</span>
             <span className="text-[12.5px] text-mute-2">Sat 14 Nov 2026</span>
           </div>
           {s.patients.status === "loading" && <span className="px-1.5 text-sm text-mute-2">Loading patients…</span>}
@@ -165,7 +158,7 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
                     active ? "border-brand bg-brand-soft" : "border-line bg-white"
                   } ${s.unresolved && !active ? "opacity-55" : ""}`}
                 >
-                  <span className="min-w-10 text-[13px] font-semibold text-mute">{p.time}</span>
+                  <span className="time">{p.time}</span>
                   <span className="flex flex-1 flex-col gap-0.5">
                     <span className="text-sm font-semibold text-ink">{p.name}</span>
                     <span className="text-[12.5px] text-mute-2">
@@ -183,7 +176,8 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
             })}
         </nav>
 
-        <main className="box-border flex min-w-0 flex-[999_1_480px] flex-col gap-4 px-6 py-4.5">
+        <main className="chart glass">
+          {s.useCS && (!s.patient || s.tab !== "notes") && <StatusPill s={s} />}
           {s.patients.status === "error" && (
             <Notice tone="error">
               <p className="m-0 font-semibold">Patient list could not be loaded.</p>
@@ -203,12 +197,15 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
 
           {s.patient && (
             <>
-              <div className="flex flex-wrap items-baseline gap-3.5">
-                <h1 className="m-0 text-xl font-bold">{s.patient.name}</h1>
-                <span className="text-[13.5px] text-mute">
-                  {s.patient.demo} · Patient no. {s.source === "backend" ? s.patient.id.slice(0, 8) : s.patient.id}
-                </span>
-                <span className="text-[13.5px] text-mute">Reason for visit: {s.patient.visit}</span>
+              <div className="identity">
+                <span aria-hidden="true" className="avatar">{s.patient.name.split(" ").slice(0, 2).map(part => part[0]).join("")}</span>
+                <div>
+                  <h1>{s.patient.name}</h1>
+                  <span className="text-[13.5px] text-mute">
+                    {s.patient.demo} · Patient no. {s.source === "backend" ? s.patient.id.slice(0, 8) : s.patient.id}
+                  </span>
+                </div>
+                <div className="visit"><span>Reason for visit</span>{s.patient.visit}</div>
               </div>
 
               {s.restoring && <p role="status">Loading observations and saved workflow…</p>}
@@ -247,9 +244,9 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
                 <section aria-label="New note" className="flex flex-col gap-2.5 rounded-xl border border-line bg-white p-4.5">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 className="m-0 text-base font-bold">New nursing note</h2>
-                    <span className="text-[12.5px] text-mute-2">14 Nov 2026 · Nurse</span>
+                    <span className="text-[12.5px] text-mute-2">H. Virtanen · Room 2</span>
                   </div>
-                  <label htmlFor="note" className="text-[12.5px] text-mute">
+                  <label htmlFor="note" className="sr-only">
                     Nursing note
                   </label>
                   <textarea
@@ -262,11 +259,12 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
                     className="resize-y rounded-lg border border-field px-3 py-2.5 font-sans text-[14.5px] leading-[1.55] text-ink"
                   />
                   <div className="flex flex-wrap items-center gap-2.5">
+                    {s.useCS ? <StatusPill s={s} /> : <span>Current practice</span>}
                     <button
                       type="button"
                       onClick={on.save}
                       disabled={s.locked || s.pendingAttempt}
-                      className="min-h-11 cursor-pointer rounded-lg border-0 bg-header px-5.5 py-2.5 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-70"
+                      className="order-last ml-auto min-h-11 cursor-pointer rounded-lg border-0 bg-header px-5.5 py-2.5 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-70"
                     >
                       Save
                     </button>
