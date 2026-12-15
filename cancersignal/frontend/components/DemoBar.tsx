@@ -26,26 +26,22 @@ export function DemoBar({ view, onView, useCS, onToggleCS, source, onSource, onR
         <button aria-label="Physician view" aria-pressed={view === "doctor"} onClick={() => onView("doctor")}>Physician</button>
       </div>
       <div className="tools">
-        <div role="status" className="text-right text-xs text-mute">
-          <span title={prototype ? "Sample findings · session only" : "Backend records"}>
-            Synthetic data · {prototype ? "Local" : "Backend"}
-          </span>
-        </div>
-        <button popoverTarget="settings" aria-label="Demo settings" title="Demo settings" className="settings-button">
+        <button popoverTarget="settings" aria-label="Settings" title="Settings" className="settings-button">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
             <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
           </svg>
         </button>
       </div>
-      <div id="settings" popover="auto" aria-label="Demo settings">
-        <strong>Demo settings</strong>
+      <div id="settings" popover="auto" aria-label="Settings">
+        <strong>Settings</strong>
+        <p className="text-sm text-mute">Synthetic data · {prototype ? "Local" : "Backend"}</p>
         <button aria-pressed={useCS} onClick={onToggleCS}>
           {useCS ? "With CancerSignal" : "Current practice (no CancerSignal)"}
         </button>
         {onSource && <button onClick={() => onSource(prototype ? "backend" : "prototype")}>
           {prototype ? "Backend data" : "Prototype data"}
         </button>}
-        <button onClick={onReset}>Reset demo</button>
+        <button onClick={onReset}>Reset workspace</button>
         <p className="text-xs text-mute">Switching datasets resets the workspace. Saved backend notes are retained.</p>
       </div>
     </header>

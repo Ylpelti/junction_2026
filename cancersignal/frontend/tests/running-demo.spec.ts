@@ -15,7 +15,7 @@ test("running frontend displays only canonical API patients and persisted queue"
     return route.continue();
   });
   await page.goto("/");
-  await expect(page.getByText(/Synthetic data · Backend/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
   await expect(page.locator("nav button")).toHaveCount(canonical.length);
   expect(canonical).toHaveLength(4);
   for (const p of canonical) await expect(page.getByRole("button", { name: new RegExp(p.synthetic_name) })).toBeVisible();

@@ -211,7 +211,7 @@ export function CancerSignalApp() {
   const sendToPhysician = async () => {
     if (!patient || !res || !unresolved || locked || busy.current) return;
     if (source === "prototype") {
-      setSentItems(s => ({ ...s, [pid]: { key: `prototype-${pid}`, name: patient.name, demo: patient.demo, time: stamp(new Date().toISOString()), from: "SYNTHETIC Nurse", level: res.status === "urgent" ? "urgent" : "review", cs: true, summary: res.summary, findings: res.findings, missing: res.missing, origin: "local" } })); return;
+      setSentItems(s => ({ ...s, [pid]: { key: `prototype-${pid}`, name: patient.name, demo: patient.demo, time: stamp(new Date().toISOString()), from: "Nurse H. Virtanen", level: res.status === "urgent" ? "urgent" : "review", cs: true, summary: res.summary, findings: res.findings, missing: res.missing, origin: "local" } })); return;
     }
     if (!res.analysisId) return;
     busy.current = true; setVisit(v => ({ ...v, sending: true, sendError: "" }));
@@ -232,7 +232,7 @@ export function CancerSignalApp() {
   };
   const confirmDismiss = async () => {
     if (!patient || !unresolved || !visit.reason || busy.current || locked) return;
-    if (source === "prototype") { setDismissals(d => ({ ...d, [actionKey]: `${visit.reason} · browser only` })); setVisit(v => ({ ...v, choosing: false })); return; }
+    if (source === "prototype") { setDismissals(d => ({ ...d, [actionKey]: `${visit.reason}` })); setVisit(v => ({ ...v, choosing: false })); return; }
     if (!res?.analysisId) return;
     busy.current = true; setVisit(v => ({ ...v, sending: true, sendError: "" }));
     try {
@@ -248,7 +248,7 @@ export function CancerSignalApp() {
   };
   const decide = async (key: string, action: DecisionAction) => {
     if (busy.current) return;
-    if (source === "prototype") { setDecisions(d => ({ ...d, [key]: `${DECISION_ACTIONS[action]} · browser only` })); return; }
+    if (source === "prototype") { setDecisions(d => ({ ...d, [key]: `${DECISION_ACTIONS[action]}` })); return; }
     const item = queue.find(q => q.key === key && q.origin === "backend" && q.status === "pending");
     if (!item) return;
     busy.current = true; setDecisionBusy(key); setDecisionError("");

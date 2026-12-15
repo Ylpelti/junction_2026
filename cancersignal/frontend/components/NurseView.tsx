@@ -73,7 +73,7 @@ const TABS: [NurseState["tab"], string][] = [
 function StatusPill({ s }: { s: NurseState }) {
   const res = s.result;
   let dot = "bg-[#16A34A] ring-[#DCFCE7]";
-  let text = s.saved ? `checked ${s.checkedAt}` : "monitoring notes";
+  let text = s.saved ? (s.checkedAt ? `checked ${s.checkedAt}` : "note checked") : "monitoring notes";
   let title = "CancerSignal active";
   if (s.saving) {
     dot = "bg-mute-3 ring-chip";
@@ -113,27 +113,27 @@ function Notice({ children, tone = "info" }: { children: ReactNode; tone?: "info
 
 export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
   const res = s.result;
+  const review = s.useCS && (res?.status === "review" || res?.status === "urgent") && s.unresolved;
+  const noteAlert = review && (
+    <div role="alert" className={`note-alert ${res.status === "urgent" ? "urgent" : ""}`}>
+      <strong>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" /><path d="M12 7v6m0 2v2" />
+        </svg>
+        {res.status === "urgent" ? "Urgent review" : "Review suggested"}
+      </strong>
+      <span>{res.findings[0]?.title || "Check earlier records"}</span>
+      {res.findings.length > 1 && <span>+{res.findings.length - 1} more</span>}
+      {s.panelOpen ? <a href="#findings">View findings ↓</a> : res.status === "review" && (
+        <button type="button" onClick={on.ack}>Open findings</button>
+      )}
+    </div>
+  );
   const lit = s.panelOpen && !!res;
   const findingFor = (id: string) => (lit ? res!.findings.find((f) => f.sources.some((x) => x.id === id)) : undefined);
 
   return (
     <>
-      {s.pending && res?.status === "review" && s.patient && (
-        <div role="alert" className="cs-banner flex flex-wrap items-center gap-3.5 border-b-2 border-amber-edge bg-amber-banner px-6 py-3.5">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#78350F" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 7v6M12 16.5v.5" />
-          </svg>
-          <div className="flex flex-[1_1_300px] flex-col gap-0.5">
-            <span className="text-[17px] font-bold text-amber-ink">CancerSignal: physician review suggested for {s.patient.name}</span>
-            <span className="text-sm text-amber-ink">{res.findings.length} findings in earlier records that may need attention.</span>
-          </div>
-          <button type="button" onClick={on.ack} className="min-h-12 cursor-pointer rounded-[10px] border-0 bg-amber-ink px-5.5 py-2.5 text-[15px] font-bold text-white">
-            Open findings
-          </button>
-        </div>
-      )}
-
       <div className="workspace">
         <nav aria-label="Today's appointments" className="schedule">
           <div className="flex items-baseline justify-between px-1.5 pb-1.5">
@@ -142,7 +142,7 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
           </div>
           {s.patients.status === "loading" && <span className="px-1.5 text-sm text-mute-2">Loading patients…</span>}
           {s.patients.status === "ready" && s.patients.data.length === 0 && (
-            <span className="px-1.5 text-sm text-mute-2">No patients in the backend. Run the synthetic seed.</span>
+            <span className="px-1.5 text-sm text-mute-2">No patients available.</span>
           )}
           {s.patients.status === "ready" &&
             s.patients.data.map((p) => {
@@ -249,15 +249,18 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
                   <label htmlFor="note" className="sr-only">
                     Nursing note
                   </label>
-                  <textarea
-                    id="note"
-                    disabled={s.locked || s.pendingAttempt}
-                    value={s.note}
-                    onChange={(e) => on.note(e.target.value)}
-                    rows={5}
-                    placeholder="Write the nursing note…"
-                    className="resize-y rounded-lg border border-field px-3 py-2.5 font-sans text-[14.5px] leading-[1.55] text-ink"
-                  />
+                  <div className="note-entry">
+                    <textarea
+                      id="note"
+                      disabled={s.locked || s.pendingAttempt}
+                      value={s.note}
+                      onChange={(e) => on.note(e.target.value)}
+                      rows={5}
+                      placeholder="Write the nursing note…"
+                      className="resize-y rounded-lg border border-field px-3 py-2.5 font-sans text-[14.5px] leading-[1.55] text-ink"
+                    />
+                    {noteAlert}
+                  </div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     {s.useCS ? <StatusPill s={s} /> : <span>Current practice</span>}
                     <button
@@ -280,17 +283,20 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
                 </section>
               )}
 
-              {s.useCS && res && !res.clinicalExplanation && <p className="text-sm text-mute">{res.summary || "No explanation available."} Structured English explanation unavailable for this analysis.</p>}
-              {s.useCS && res?.status === "none" && <p className="text-sm">No signals identified. This does not rule out cancer.</p>}
+              {s.tab !== "notes" && noteAlert}
+              {s.panelOpen && res && <FindingsPanel s={s} on={on} />}
+              {review && !s.panelOpen && res.summary && !res.clinicalExplanation && <p className="text-sm text-mute">{res.summary}</p>}
+              {s.useCS && res?.status === "none" && (
+                <p role="status" className="note-clear">CancerSignal found no alerts in the records reviewed.</p>
+              )}
               {s.useCS && res?.clinicalExplanation && <ClinicalExplanationCard value={res.clinicalExplanation} triggeredRuleIds={res.triggeredRuleIds} />}
               {s.useCS && res?.qcancer && <QCancerEstimateCard estimate={res.qcancer} />}
-              {s.useCS && res && <AnalysisEvidence analysis={res} />}
+              {s.useCS && res && res.origin !== "prototype" && <AnalysisEvidence analysis={res} />}
               <RecordSection s={s} findingFor={findingFor} />
             </>
           )}
         </main>
 
-        {s.panelOpen && res && <FindingsPanel s={s} on={on} />}
       </div>
 
       {s.pending && res?.status === "urgent" && s.patient && <UrgentModal patient={s.patient} result={res} onOpen={on.ack} />}

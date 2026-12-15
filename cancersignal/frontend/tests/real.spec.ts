@@ -20,12 +20,12 @@ test("real PostgreSQL: nurse handoff, physician decision, reload, and separate d
   await page.reload(); await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
   await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
-  await page.getByText("Record decision", { exact: true }).click();
+  await page.getByRole("button", { name: "Review patient" }).click();
   await page.getByRole("button", { name: "FIT order (stool blood test)", exact: true }).click();
-  await expect(page.getByText(/Decided: FIT ordered/)).toBeVisible();
+  await expect(page.getByText(/Decision recorded.*FIT ordered/)).toBeVisible();
   await expect(page.getByText("No pending review requests.")).toBeVisible();
   await page.reload(); await page.getByRole("button", { name: "Physician view", exact: true }).click();
-  await expect(page.getByText(/Decided: FIT ordered/)).toBeVisible();
+  await expect(page.getByText(/Decision recorded.*FIT ordered/)).toBeVisible();
   const api = process.env.E2E_API_URL!;
   const reviews = await (await request.get(`${api}/api/v1/review-requests?status=all`)).json();
   expect(reviews).toHaveLength(2); // Legacy pending request remains stored, never displayed.

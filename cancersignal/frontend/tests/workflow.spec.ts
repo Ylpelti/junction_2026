@@ -49,12 +49,12 @@ test("handoff and physician decision persist across reload, reviewed leaves pend
   await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
   await page.reload(); await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
-  await page.getByText("Record decision", { exact: true }).click();
+  await page.getByRole("button", { name: "Review patient" }).click();
   await page.getByRole("button", { name: "FIT order (stool blood test)", exact: true }).click();
   await expect(page.getByText("No pending review requests.")).toBeVisible();
-  await expect(page.getByText(/Decided: FIT ordered/)).toBeVisible();
+  await expect(page.getByText(/Decision recorded.*FIT ordered/)).toBeVisible();
   await page.reload(); await page.getByRole("button", { name: "Physician view", exact: true }).click();
-  await expect(page.getByText(/Decided: FIT ordered/)).toBeVisible();
+  await expect(page.getByText(/Decision recorded.*FIT ordered/)).toBeVisible();
   await expect(page.getByRole("button", { name: /FIT order/ })).toHaveCount(0);
 });
 test("dismissal restores exact reason and does not cross patient boundaries", async ({ page }) => {
@@ -90,10 +90,10 @@ test("live queue failure never displays plausible prototype requests", async ({ 
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await expect(page.getByText(/Review queue unavailable/)).toBeVisible();
   await expect(page.locator("ol > li")).toHaveCount(0);
-  await page.getByRole("button", { name: "Demo settings" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Prototype data", exact: true }).click();
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Synthetic data · Local")).toBeVisible();
+  await expect(page.getByText(/Synthetic data · Local/)).not.toBeVisible();
   await expect(page.getByRole("button", { name: /Mäkelä Ritva/ })).toBeVisible();
 });
 test("selecting the active patient preserves the loaded analysis", async ({ page }) => {
@@ -128,7 +128,7 @@ test("physician review isolates decisions and opens urgent evidence", async ({ p
   await mock(page);
   await page.goto("/");
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
-  await button("Demo settings").click();
+  await button("Settings").click();
   await button("Prototype data").click();
   await page.keyboard.press("Escape");
   await button(/Nieminen Pertti/).click();
@@ -136,11 +136,33 @@ test("physician review isolates decisions and opens urgent evidence", async ({ p
   await button("Open findings").click();
   await button("Send to physician").click();
   await button("Physician view").click();
-  await button(/Mäkelä Ritva/).click();
-  await page.getByText("Record decision", { exact: true }).click();
-  await expect(button("No action")).toBeVisible();
+  await button("Review patient").click();
+  await button("No action").click();
+  await expect(page.getByText("Decision recorded")).toBeVisible();
+  await expect(page.getByText(/browser only/)).toHaveCount(0);
+  await button(/Lehtonen Juha/).click();
+  await page.getByRole("button", { name: "Review patient" }).click();
+  await expect(button("Acknowledge")).toBeVisible();
   await button(/Nieminen Pertti/).click();
   await expect(button("No action")).not.toBeVisible();
   await expect(page.getByRole("region", { name: /Reasons for the CancerSignal alert/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Clinical summary" })).toHaveCount(1);
+});
+
+test("note results distinguish clear records from an actionable alert", async ({ page }) => {
+  await mock(page);
+  await page.goto("/");
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  await button("Settings").click();
+  await button("Prototype data").click();
+  await page.keyboard.press("Escape");
+  await button(/Korhonen Mikko/).click();
+  await button("Save").click();
+  await expect(page.getByText(/CancerSignal found no alerts/)).toBeVisible();
+  await button(/Laine Aino/).click();
+  await button("Save").click();
+  await expect(page.getByRole("region", { name: "New note" }).getByRole("alert")).toBeVisible();
+  await expect(page.getByText(/Structured English|No explanation available|browser only/)).toHaveCount(0);
+  await button("Open findings").click();
+  await expect(button("Send to physician")).toBeVisible();
 });

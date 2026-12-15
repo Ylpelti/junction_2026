@@ -139,7 +139,10 @@ export function PhysicianView({ queue, history = [], busy, decisions, onDecide, 
       <div className="chart">
         {notice && <div role="alert" className="rounded-xl bg-red-soft p-4 text-sm text-red-ink">{notice}</div>}
         {current && <CaseReview key={current.key} q={current} decision={decisions[current.key]}
-          busy={busy} loading={loading} onDecide={onDecide} />}
+          busy={busy} loading={loading} onDecide={(key, action) => {
+            select(key);
+            onDecide(key, action);
+          }} />}
       </div>
     </main>
   );
@@ -154,6 +157,7 @@ function CaseReview({ q, decision, busy, loading, onDecide }: Pick<Props, "busy"
   q: QueueItem;
   decision?: string;
 }) {
+  const [reviewing, setReviewing] = useState(false);
   const observations = q.observations ?? q.analysis?.sourceObservations ?? [];
   // Match recorded test codes/status only. Never infer a need to repeat a test.
   const isFit = (code: string | null) => ["SYNTHETIC-FIT", "F-HB-FIT", "FIT"].includes((code ?? "").toUpperCase());
@@ -169,8 +173,33 @@ function CaseReview({ q, decision, busy, loading, onDecide }: Pick<Props, "busy"
           <span className="text-sm text-mute">{q.demo}</span>
         </div>
         <Priority item={q} />
+        {!decision && q.status !== "reviewed" && (
+          <button type="button" className="review-button" aria-expanded={reviewing}
+            aria-controls="review-actions" disabled={!!busy || loading}
+            onClick={() => setReviewing(!reviewing)}>
+            {reviewing ? "Close review" : "Review patient"}
+          </button>
+        )}
         <div className="visit"><span>Received {q.time}</span>{q.from}</div>
       </header>
+      {decision ? (
+        <p role="status" className="note-clear"><strong>Decision recorded</strong> · {decision}</p>
+      ) : q.status === "reviewed" ? (
+        <p>Reviewed · saved decision unavailable</p>
+      ) : (
+        <section hidden={!reviewing} id="review-actions" className="decision-actions">
+          <h3>Record decision</h3>
+          <div className="flex flex-wrap gap-2">
+            {actions.map(([label, result]) => (
+              <button key={result} type="button" onClick={() => onDecide(q.key, result)}
+                disabled={!!busy || loading}
+                className="min-h-11 cursor-pointer rounded-lg border border-field bg-white px-4 text-sm font-semibold">
+                {busy === q.key ? "Saving decision…" : result === "fit_ordered" && completedFit ? "Repeat FIT" : label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <section aria-label="Clinical summary" lang="en" className="case-summary">
         <h3>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
@@ -181,7 +210,6 @@ function CaseReview({ q, decision, busy, loading, onDecide }: Pick<Props, "busy"
         </h3>
         <p>{q.clinicalExplanation?.summary_en || q.summary || "No saved clinical summary is available."}</p>
         {q.clinicalExplanation?.findings.slice(0, 3).map(f => <p key={f.key}>{f.text_en}</p>)}
-        {!q.clinicalExplanation && q.origin === "backend" && <p className="text-xs text-mute">Structured explanation unavailable. Showing the saved summary.</p>}
       </section>
       {completed.length > 0 && <section aria-label="Completed tests" className="case-summary">
         <h3>Completed tests</h3>
@@ -199,24 +227,6 @@ function CaseReview({ q, decision, busy, loading, onDecide }: Pick<Props, "busy"
         <summary>QCancer estimate</summary>
         <QCancerEstimateCard estimate={q.analysis.qcancer} />
       </details>}
-      {decision ? (
-        <p className="font-semibold text-ok">Decided: {decision}</p>
-      ) : q.status === "reviewed" ? (
-        <p>Reviewed · saved decision unavailable</p>
-      ) : (
-        <details className="record-decision">
-          <summary>Record decision</summary>
-          <div className="flex flex-wrap gap-2">
-            {actions.map(([label, result]) => (
-              <button key={result} type="button" onClick={() => onDecide(q.key, result)}
-                disabled={!!busy || loading}
-                className="min-h-11 cursor-pointer rounded-lg border border-field bg-white px-4 text-sm font-semibold">
-                {busy === q.key ? "Saving decision…" : result === "fit_ordered" && completedFit ? "Repeat FIT" : label}
-              </button>
-            ))}
-          </div>
-        </details>
-      )}
     </>
   );
 }

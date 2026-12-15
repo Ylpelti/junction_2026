@@ -6,8 +6,8 @@ const REASONS = Object.values(DISMISSAL_REASONS);
 
 export function QCancerEstimateCard({ estimate }: { estimate: QCancerEstimate }) {
   return (
-    <section aria-label="QCancer synthetic model estimate" className="flex flex-col gap-1 rounded-[10px] border border-line-2 bg-side px-3.5 py-3 text-[13.5px] leading-[1.45]">
-      <strong>QCancer numerical estimate · synthetic demo</strong>
+    <section aria-label="QCancer model estimate" className="flex flex-col gap-1 rounded-[10px] border border-line-2 bg-side px-3.5 py-3 text-[13.5px] leading-[1.45]">
+      <strong>QCancer numerical estimate</strong>
       {estimate.status === "calculated" ? (
         <span>{estimate.horizonYears}-year estimate: colorectal {estimate.colorectalCancerRiskPercent ?? "—"}% · all included cancer sites {estimate.anyCancerRiskPercent ?? "—"}%.</span>
       ) : (
@@ -18,7 +18,7 @@ export function QCancerEstimateCard({ estimate }: { estimate: QCancerEstimate })
         {estimate.missingInputs.length > 0 && <p className="break-words">Unavailable inputs: {estimate.missingInputs.join(", ")}</p>}
         {estimate.uncertainty && <p>{estimate.uncertainty}</p>}
       </details>}
-      <span className="text-xs text-mute-2">UK model. Townsend is set to 0 for this synthetic demo; the estimate is not calibrated for Finland and does not set the review alert.</span>
+      <span className="text-xs text-mute-2">UK model. Townsend score assumed to be 0. This estimate is not calibrated for Finland and does not determine review alerts.</span>
     </section>
   );
 }
@@ -30,7 +30,8 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
   return (
     <aside
       aria-label="CancerSignal"
-      className="box-border flex min-w-0 flex-[1_1_420px] flex-col gap-3.5 border-l border-line bg-white px-5 py-4.5 shadow-[-8px_0_24px_rgba(17,24,39,0.08)] lg:flex-[0_1_420px]"
+      id="findings"
+      className="findings-panel"
     >
       <div className="flex items-center gap-2.5">
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand">
@@ -153,8 +154,7 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
       {s.sent && (
         <div className="flex flex-col gap-2 rounded-[10px] border border-brand-line bg-brand-tint px-3.5 py-3 text-[13.5px] leading-[1.45] text-brand-dark">
           <span>
-            <strong>Sent to the physician.</strong> The findings and their source records go with it. The physician decides on a stool blood
-            test (FIT), referral or no action.
+            <strong>Sent to the physician.</strong>
           </span>
           {s.sendNotice && <span className="font-semibold">{s.sendNotice}</span>}
           <button
@@ -211,7 +211,7 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
 
       {s.dismissed && (
         <div className="rounded-[10px] border border-line-3 bg-side px-3.5 py-3 text-[13.5px] text-mute">
-          Dismissed: {s.dismissed}. Synthetic workflow action.
+          Dismissed: {s.dismissed}
         </div>
       )}
     </aside>
