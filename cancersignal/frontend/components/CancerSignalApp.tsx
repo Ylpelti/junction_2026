@@ -30,7 +30,7 @@ function readAttempt(): Attempt | null {
 export function CancerSignalApp() {
   const [view, setView] = useState<"nurse" | "doctor">("nurse");
   const [useCS, setUseCS] = useState(true);
-  const [source, setSource] = useState<DataSource>("backend");
+  const [source, setSource] = useState<DataSource>(ALLOW_PROTOTYPE_DATASET ? "prototype" : "backend");
   const [patients, setPatients] = useState<Load<Patient[]>>({ status: "loading" });
   const [pid, setPid] = useState("");
   const [record, setRecord] = useState<Load<PatientRecord>>({ status: "loading" });
@@ -318,7 +318,6 @@ export function CancerSignalApp() {
         cancelDismiss: () => { if (!busy.current) setVisit(v => ({ ...v, choosing: false, reason: "" })); },
         retry: () => { if (!busy.current) setReloadKey(k => k + 1); },
         selectAnalysis: showAnalysis, reconcile, resumeAnalysis,
-        usePrototype: ALLOW_PROTOTYPE_DATASET ? () => { if (!busy.current) { setPid(""); setSource("prototype"); } } : undefined,
       }} /> : <PhysicianView queue={queue} history={source === "backend" ? reviewed : []} decisions={decisions} onDecide={decide}
         loading={source === "backend" && backendQueue.status === "loading"} busy={decisionBusy}
         notice={decisionError || (source === "backend" && backendQueue.status === "error" ? `Review queue unavailable. ${backendQueue.error}` : "")}

@@ -1,3 +1,4 @@
+import { openBackend } from "./openBackend";
 import { test, expect } from "@playwright/test";
 import { isCanonicalPatient } from "../lib/demo-dataset";
 import type { ApiPatient, ApiReviewRequest } from "../lib/mappers";
@@ -14,7 +15,7 @@ test("running frontend displays only canonical API patients and persisted queue"
     if (route.request().method() !== "GET") { writes.push(route.request().url()); return route.abort(); }
     return route.continue();
   });
-  await page.goto("/");
+  await openBackend(page);
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
   await expect(page.locator("nav button")).toHaveCount(canonical.length);
   expect(canonical).toHaveLength(4);

@@ -60,7 +60,6 @@ export type NurseHandlers = {
   confirmDismiss: () => void;
   cancelDismiss: () => void;
   retry: () => void;
-  usePrototype?: () => void;
 };
 
 const TABS: [NurseState["tab"], string][] = [
@@ -195,11 +194,6 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
                 <button type="button" onClick={on.retry} className="min-h-11 cursor-pointer rounded-lg border border-red-main bg-white px-4 text-sm font-semibold text-red-ink">
                   Try again
                 </button>
-                {on.usePrototype && (
-                  <button type="button" onClick={on.usePrototype} className="min-h-11 cursor-pointer rounded-lg border-0 bg-header px-4 text-sm font-semibold text-white">
-                    Use prototype data instead
-                  </button>
-                )}
               </div>
             </Notice>
           )}

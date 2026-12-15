@@ -1,3 +1,4 @@
+import { openBackend } from "./openBackend";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CANONICAL_PATIENT_IDS } from "../lib/demo-dataset";
@@ -69,7 +70,7 @@ async function mixedBackend(page: Page, fit = false) {
   return () => posts;
 }
 test("backend mode never displays prototype patients, mock queue entries or canned FIT across mode switches", async ({ page }) => {
-  const posts = await mixedBackend(page); await page.goto("/");
+  const posts = await mixedBackend(page); await openBackend(page);
   await expect(page.getByRole("button", { name: /SYNTHETIC Laine/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Nieminen Pertti/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
@@ -95,7 +96,7 @@ test("backend mode never displays prototype patients, mock queue entries or cann
   expect(posts()).toBe(0);
 });
 test("a recorded completed FIT is visible and generic actions do not recommend repeating it", async ({ page }) => {
-  await mixedBackend(page, true); await page.goto("/");
+  await mixedBackend(page, true); await openBackend(page);
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await expect(page.getByRole("region", { name: "Completed tests" })).toContainText("48 µg/g");
   await expect(page.getByRole("button", { name: /FIT order/ })).toHaveCount(0);

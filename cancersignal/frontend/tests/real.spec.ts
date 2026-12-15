@@ -1,8 +1,9 @@
+import { openBackend } from "./openBackend";
 import { test, expect } from "@playwright/test";
 test.skip(process.env.E2E_REAL !== "1", "Run through tests/run_real_e2e.py; never targets a shared database");
 test("real PostgreSQL: nurse handoff, physician decision, reload, and separate dismissal", async ({ page, request }) => {
   const errors: string[] = []; page.on("pageerror", e => errors.push(e.message));
-  await page.goto("/");
+  await openBackend(page);
   for (const name of ["Laine", "Nieminen", "Heikkinen", "Korhonen"]) await expect(page.getByRole("button", { name: new RegExp(`SYNTHETIC ${name}`) })).toBeVisible();
   await expect(page.getByRole("button", { name: /SYNTHETIC Patient/ })).toHaveCount(0);
   await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
@@ -17,14 +18,14 @@ test("real PostgreSQL: nurse handoff, physician decision, reload, and separate d
   await expect(page.locator("article").first()).toContainText("g/L");
   await page.getByRole("button", { name: "Send to physician", exact: true }).click();
   await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();
-  await page.reload(); await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
+  await openBackend(page); await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
   await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await page.getByRole("button", { name: "Review patient" }).click();
   await page.getByRole("button", { name: "FIT order (stool blood test)", exact: true }).click();
   await expect(page.getByText(/Decision recorded.*FIT ordered/)).toBeVisible();
   await expect(page.getByText("No pending review requests.")).toBeVisible();
-  await page.reload(); await page.getByRole("button", { name: "Physician view", exact: true }).click();
+  await openBackend(page); await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await expect(page.getByText(/Decision recorded.*FIT ordered/)).toBeVisible();
   const api = process.env.E2E_API_URL!;
   const reviews = await (await request.get(`${api}/api/v1/review-requests?status=all`)).json();
@@ -45,7 +46,7 @@ test("real PostgreSQL: nurse handoff, physician decision, reload, and separate d
   await page.getByRole("radio", { name: "Physician already aware or investigation under way" }).click();
   await page.getByRole("button", { name: "Confirm dismissal" }).click();
   await expect(page.getByText(/Dismissed: Physician already aware/)).toBeVisible();
-  await page.reload(); await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
+  await openBackend(page); await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
   await expect(page.getByText(/Dismissed: Physician already aware/)).toBeVisible();
   await page.getByLabel("Saved analysis", { exact: true }).selectOption(canonical.analysis_id);
   await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();

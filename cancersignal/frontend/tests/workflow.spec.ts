@@ -1,3 +1,4 @@
+import { openBackend } from "./openBackend";
 import { test, expect, type Page } from "@playwright/test";
 import { patient, second, observation, run, review } from "./fixtures";
 
@@ -45,18 +46,18 @@ async function save(page: Page) {
   await page.getByRole("button", { name: "Open findings", exact: true }).click();
 }
 test("handoff and physician decision persist across reload, reviewed leaves pending", async ({ page }) => {
-  await mock(page); await page.goto("/"); await save(page);
+  await mock(page); await openBackend(page); await save(page);
   await page.getByRole("button", { name: "Send to physician", exact: true }).click();
   await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();
   const appointments = page.getByRole("navigation", { name: "Today's appointments" });
   await expect(appointments.getByText("Sent", { exact: true })).toBeVisible();
-  await page.reload(); await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();
+  await openBackend(page); await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await page.getByRole("button", { name: "Review patient" }).click();
   await page.getByRole("button", { name: "FIT order (stool blood test)", exact: true }).click();
   await expect(page.getByText("No pending review requests.")).toBeVisible();
   await expect(page.getByText(/Decision recorded.*FIT ordered/)).toBeVisible();
-  await page.reload(); await page.getByRole("button", { name: "Physician view", exact: true }).click();
+  await openBackend(page); await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await expect(page.getByText(/Decision recorded.*FIT ordered/)).toBeVisible();
   await expect(page.getByRole("button", { name: /FIT order/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Nurse view" }).click();
@@ -64,34 +65,34 @@ test("handoff and physician decision persist across reload, reviewed leaves pend
   await expect(appointments.getByText("Sent", { exact: true })).toHaveCount(0);
 });
 test("dismissal restores exact reason and does not cross patient boundaries", async ({ page }) => {
-  await mock(page); await page.goto("/"); await save(page);
+  await mock(page); await openBackend(page); await save(page);
   await page.getByRole("button", { name: "Dismiss with reason" }).click();
   await page.getByRole("radio", { name: "Patient declined further investigation" }).click();
   await page.getByRole("button", { name: "Confirm dismissal" }).click();
   await expect(page.getByText(/Dismissed: Patient declined/)).toBeVisible();
-  await page.reload(); await expect(page.getByText(/Dismissed: Patient declined/)).toBeVisible();
+  await openBackend(page); await expect(page.getByText(/Dismissed: Patient declined/)).toBeVisible();
   await page.getByRole("button", { name: /SYNTHETIC Nieminen/ }).click();
   await expect(page.getByText(/Dismissed:/)).toHaveCount(0);
   await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
   await expect(page.getByText(/Dismissed: Patient declined/)).toBeVisible();
 });
 test("failed dismissal restoration blocks actions instead of treating it as absent", async ({ page }) => {
-  await mock(page, { failedDismissal: true }); await page.goto("/"); await save(page); await page.reload();
+  await mock(page, { failedDismissal: true }); await openBackend(page); await save(page); await openBackend(page);
   await expect(page.getByText(/Saved patient state could not be loaded/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 });
 test("lost note response reconciles the saved UUID without another note POST", async ({ page }) => {
-  const backend = await mock(page, { lostNote: true }); await page.goto("/");
+  const backend = await mock(page, { lostNote: true }); await openBackend(page);
   await page.getByLabel("Nursing note", { exact: true }).fill("SYNTHETIC new note");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  await page.reload(); await page.getByRole("button", { name: "Reconcile saved history" }).click();
+  await openBackend(page); await page.getByRole("button", { name: "Reconcile saved history" }).click();
   await page.getByRole("button", { name: "Analyse saved note" }).click();
   await expect(page.getByRole("button", { name: "Open findings", exact: true })).toBeVisible();
   expect(backend.count()).toBe(1);
 });
 test("live queue failure never displays plausible prototype requests", async ({ page }) => {
-  await mock(page); await page.goto("/");
+  await mock(page); await openBackend(page);
   await page.route("**/api/v1/review-requests?**", route => route.fulfill({ status: 503, body: "{}" }));
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await expect(page.getByText(/Review queue unavailable/)).toBeVisible();
@@ -103,13 +104,13 @@ test("live queue failure never displays plausible prototype requests", async ({ 
   await expect(page.getByRole("button", { name: /Mäkelä Ritva/ })).toBeVisible();
 });
 test("selecting the active patient preserves the loaded analysis", async ({ page }) => {
-  await mock(page); await page.goto("/"); await save(page);
-  await page.reload(); await expect(page.getByText("Physician review recommended", { exact: true })).toBeVisible();
+  await mock(page); await openBackend(page); await save(page);
+  await openBackend(page); await expect(page.getByText("Physician review recommended", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
   await expect(page.getByText("Physician review recommended", { exact: true })).toBeVisible();
 });
 test("in-flight note save locks patient selection and suppresses duplicate clicks", async ({ page }) => {
-  const backend = await mock(page); await page.goto("/");
+  const backend = await mock(page); await openBackend(page);
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/observations", async route => { if (route.request().method() === "POST") await gate; await route.fallback(); });
@@ -121,7 +122,7 @@ test("in-flight note save locks patient selection and suppresses duplicate click
   expect(backend.count()).toBe(1);
 });
 test("late patient response cannot replace the next patient's history", async ({ page }) => {
-  await mock(page, { slowPatient: true }); await page.goto("/");
+  await mock(page, { slowPatient: true }); await openBackend(page);
   await page.getByRole("button", { name: /SYNTHETIC Nieminen/ }).click();
   await expect(page.getByRole("heading", { name: "SYNTHETIC Nieminen", exact: true })).toBeVisible();
   await expect(page.getByLabel("Nursing note", { exact: true })).toBeEnabled();
@@ -134,9 +135,6 @@ test("physician review isolates decisions and opens urgent evidence", async ({ p
   await mock(page);
   await page.goto("/");
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
-  await button("Settings").click();
-  await button("Prototype data").click();
-  await page.keyboard.press("Escape");
   await button(/Nieminen Pertti/).click();
   await button("Save").click();
   await button("Open findings").click();
@@ -170,9 +168,6 @@ test("note results distinguish clear records from an actionable alert", async ({
   await mock(page);
   await page.goto("/");
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
-  await button("Settings").click();
-  await button("Prototype data").click();
-  await page.keyboard.press("Escape");
   await button(/Korhonen Mikko/).click();
   await button("Save").click();
   await expect(page.getByText(/CancerSignal found no alerts/)).toBeVisible();
@@ -194,7 +189,7 @@ test("note results distinguish clear records from an actionable alert", async ({
 
 test("an unconfirmed handoff shows retry without a success message", async ({ page }) => {
   await mock(page, { failedSend: true });
-  await page.goto("/");
+  await openBackend(page);
   await save(page);
   await page.getByRole("button", { name: "Send to physician" }).click();
   await expect(page.getByRole("button", { name: "Try sending again" })).toBeVisible();
@@ -206,8 +201,25 @@ test("a pending request takes precedence over a prior review", async ({ page }) 
   await page.route("**/api/v1/review-requests?**", route => route.fulfill({
     json: [{ ...review, status: "reviewed" }, { ...review, status: "pending" }],
   }));
-  await page.goto("/");
+  await openBackend(page);
   const row = page.getByRole("navigation").getByRole("button", { name: /SYNTHETIC Laine/ });
   await expect(row).toContainText("Sent");
   await expect(row).not.toContainText("Reviewed");
+});
+
+test("demo opens and reloads without a backend request or dataset prompt", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route("**/api/v1/**", route => {
+    calls.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto("/");
+  const patient = page.getByRole("button", { name: /Korhonen Mikko/ });
+  await expect(patient).toBeVisible();
+  await page.reload();
+  await expect(patient).toBeVisible();
+  await page.getByRole("button", { name: "Physician view" }).click();
+  await expect(page.getByRole("button", { name: /Mäkelä Ritva/ })).toBeVisible();
+  await expect(page.getByText(/backend not reachable|Use prototype data instead/)).toHaveCount(0);
+  expect(calls).toEqual([]);
 });
