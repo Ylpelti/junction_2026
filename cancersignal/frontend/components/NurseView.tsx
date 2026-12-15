@@ -20,6 +20,7 @@ export type NurseState = {
   source: DataSource;
   useCS: boolean;
   patients: Load<Patient[]>;
+  reviewBadges: Record<string, "Sent" | "Reviewed">;
   patient: Patient | null;
   pid: string;
   record: Load<PatientRecord> | null;
@@ -74,7 +75,7 @@ function StatusPill({ s }: { s: NurseState }) {
   let dot = "bg-[#16A34A] ring-[#DCFCE7]";
   let text = s.saved ? (s.checkedAt ? `checked ${s.checkedAt}` : "note checked") : "monitoring notes";
   let title = "CancerSignal active";
-  if (s.sent) return <span role="status" className="text-sm font-medium text-ok">{s.sendNotice || "Review requested"}</span>;
+  if (s.sent) return <span role="status" className="text-sm font-medium text-ok">{s.sendNotice || (s.reviewBadges[s.pid] === "Reviewed" ? "Reviewed" : "Review requested")}</span>;
   if (s.saving) {
     dot = "bg-mute-3 ring-chip";
     text = "checking…";
@@ -147,6 +148,7 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
           {s.patients.status === "ready" &&
             s.patients.data.map((p) => {
               const active = p.id === s.pid;
+              const badge = s.reviewBadges[p.id];
               return (
                 <button
                   key={p.id}
@@ -160,7 +162,14 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
                 >
                   <span className="time">{p.time}</span>
                   <span className="flex flex-1 flex-col gap-0.5">
-                    <span className="text-sm font-semibold text-ink">{p.name}</span>
+                    <span className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="text-sm font-semibold text-ink">{p.name}</span>
+                      {badge && (
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge === "Reviewed" ? "bg-emerald-100 text-emerald-900" : "bg-blue-100 text-blue-900"}`}>
+                          {badge}
+                        </span>
+                      )}
+                    </span>
                     <span className="text-[12.5px] text-mute-2">
                       {p.demo} · {p.visit}
                     </span>

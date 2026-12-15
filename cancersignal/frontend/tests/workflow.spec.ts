@@ -48,6 +48,8 @@ test("handoff and physician decision persist across reload, reviewed leaves pend
   await mock(page); await page.goto("/"); await save(page);
   await page.getByRole("button", { name: "Send to physician", exact: true }).click();
   await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();
+  const appointments = page.getByRole("navigation", { name: "Today's appointments" });
+  await expect(appointments.getByText("Sent", { exact: true })).toBeVisible();
   await page.reload(); await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await page.getByRole("button", { name: "Review patient" }).click();
@@ -57,6 +59,9 @@ test("handoff and physician decision persist across reload, reviewed leaves pend
   await page.reload(); await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await expect(page.getByText(/Decision recorded.*FIT ordered/)).toBeVisible();
   await expect(page.getByRole("button", { name: /FIT order/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Nurse view" }).click();
+  await expect(appointments.getByText("Reviewed", { exact: true })).toBeVisible();
+  await expect(appointments.getByText("Sent", { exact: true })).toHaveCount(0);
 });
 test("dismissal restores exact reason and does not cross patient boundaries", async ({ page }) => {
   await mock(page); await page.goto("/"); await save(page);
@@ -137,6 +142,10 @@ test("physician review isolates decisions and opens urgent evidence", async ({ p
   await button("Open findings").click();
   await button("Send to physician").click();
   await expect(page.getByText("Sent to the physician for review.")).toBeVisible();
+  await expect(button(/Nieminen Pertti/)).toContainText("Sent");
+  await button(/Laine Aino/).click();
+  await expect(button(/Nieminen Pertti/)).toContainText("Sent");
+  await expect(button(/Laine Aino/)).not.toContainText("Sent");
   await expect(button("Open physician view")).toHaveCount(0);
   await button("Physician view").click();
   await expect(page.locator("nav ol").first().getByRole("button")).toHaveText([
@@ -153,6 +162,8 @@ test("physician review isolates decisions and opens urgent evidence", async ({ p
   await expect(button("No action")).not.toBeVisible();
   await expect(page.getByRole("region", { name: /Reasons for the CancerSignal alert/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Clinical summary" })).toHaveCount(1);
+  await button("Nurse view").click();
+  await expect(button(/Nieminen Pertti/)).toContainText("Reviewed");
 });
 
 test("note results distinguish clear records from an actionable alert", async ({ page }) => {
@@ -188,4 +199,15 @@ test("an unconfirmed handoff shows retry without a success message", async ({ pa
   await page.getByRole("button", { name: "Send to physician" }).click();
   await expect(page.getByRole("button", { name: "Try sending again" })).toBeVisible();
   await expect(page.getByText("Sent to the physician for review.")).toHaveCount(0);
+});
+
+test("a pending request takes precedence over a prior review", async ({ page }) => {
+  await mock(page);
+  await page.route("**/api/v1/review-requests?**", route => route.fulfill({
+    json: [{ ...review, status: "reviewed" }, { ...review, status: "pending" }],
+  }));
+  await page.goto("/");
+  const row = page.getByRole("navigation").getByRole("button", { name: /SYNTHETIC Laine/ });
+  await expect(row).toContainText("Sent");
+  await expect(row).not.toContainText("Reviewed");
 });

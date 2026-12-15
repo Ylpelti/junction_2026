@@ -44,6 +44,7 @@ export function CancerSignalApp() {
   const [sentAnalyses, setSentAnalyses] = useState<Record<string, string>>({});
   const [dismissals, setDismissals] = useState<Record<string, string>>({});
   const [sentItems, setSentItems] = useState<Record<string, QueueItem>>({});
+  const [backendBadges, setBackendBadges] = useState<NurseState["reviewBadges"]>({});
   const [decisions, setDecisions] = useState<Record<string, string>>({});
   const [backendQueue, setBackendQueue] = useState<Load<QueueItem[]>>({ status: "loading" });
   const [reviewed, setReviewed] = useState<QueueItem[]>([]);
@@ -99,6 +100,34 @@ export function CancerSignalApp() {
     }).finally(() => { if (version === selection.current) setRestoring(false); });
     return () => { selection.current++; };
   }, [pid, source, reloadKey]);
+
+  useEffect(() => {
+    if (source !== "backend" || view !== "nurse" || visit.sending) return;
+    let live = true;
+    listReviewRequests("all").then(requests => {
+      if (!live) return;
+      const badges: NurseState["reviewBadges"] = {};
+      for (const request of requests) {
+        // An outstanding request takes precedence over earlier completed reviews.
+        if (request.status === "pending") badges[request.patient_id] = "Sent";
+        else badges[request.patient_id] ??= "Reviewed";
+      }
+      setBackendBadges(badges);
+      // Refresh existing chart notices without replacing the selected patient's handoffs.
+      setSentAnalyses(previous => {
+        const updated = { ...previous };
+        for (const r of requests) {
+          if (previous[r.analysis_id]) updated[r.analysis_id] = `Sent ${stamp(r.created_at)} · ${r.status}`;
+        }
+        return updated;
+      });
+    }).catch(() => { if (live) setBackendBadges({}); });
+    return () => { live = false; };
+  }, [source, view, reloadKey, visit.sending]);
+
+  const reviewBadges: NurseState["reviewBadges"] = source === "backend" ? backendBadges :
+    Object.fromEntries(Object.entries(sentItems).map(([id, item]) =>
+      [id, decisions[item.key] ? "Reviewed" : "Sent"]));
 
   const refreshQueue = useCallback(async () => {
     if (source !== "backend") return;
@@ -263,10 +292,11 @@ export function CancerSignalApp() {
   const resetDemo = () => {
     if (busy.current) return;
     setBackendQueue({ status: "loading" }); setReviewed([]); setDecisionError("");
+    setBackendBadges({});
     setVisit(FRESH_VISIT); setNotes({}); setSentItems({}); setDecisions({}); setDismissals({}); setSentAnalyses({}); setTab("notes"); setReloadKey(k => k + 1);
   };
   const state: NurseState = {
-    source, useCS, patients, patient, pid, record, tab, note: noteText,
+    source, useCS, patients, reviewBadges, patient, pid, record, tab, note: noteText,
     ...visit, result: res, pending: flagged && !visit.acked && !sent && !dismissed,
     unresolved, panelOpen: flagged && visit.acked && !visit.closed, sent, dismissed,
     sendNotice: sentAnalyses[actionKey] ?? "", locked, restoring, restoreError,
