@@ -7,6 +7,8 @@ import { QCancerEstimateCard } from "./FindingsPanel";
 import { AnalysisEvidence } from "./AnalysisEvidence";
 import type { QueueItem, QueueLevel } from "../lib/types";
 
+const priority: Record<QueueLevel, number> = { urgent: 0, review: 1, normal: 2 };
+
 const STYLE: Record<QueueLevel, { chip: string; chipCls: string }> = {
   urgent: { chip: "Urgent", chipCls: "bg-red-soft text-red-ink" },
   review: { chip: "Review", chipCls: "bg-amber-soft text-amber-dark" },
@@ -93,7 +95,9 @@ function Reasons({ item }: { item: QueueItem }) {
 
 export function PhysicianView({ queue, history = [], busy, decisions, onDecide, loading, notice, onRefresh }: Props) {
   const [selected, select] = useState<string>();
-  const pending = queue.filter(q => !decisions[q.key] && q.status !== "reviewed");
+  const pending = queue
+    .filter(q => !decisions[q.key] && q.status !== "reviewed")
+    .sort((a, b) => priority[a.level] - priority[b.level]);
   const reviewed = [...queue.filter(q => decisions[q.key] || q.status === "reviewed"), ...history];
   const current = [...pending, ...reviewed].find(q => q.key === selected) ?? pending[0] ?? reviewed[0];
 

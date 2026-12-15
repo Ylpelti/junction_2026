@@ -286,7 +286,7 @@ export function CancerSignalApp() {
         send: sendToPhysician, dismiss: () => { if (!locked) setVisit(v => ({ ...v, choosing: true })); },
         reason: reason => setVisit(v => ({ ...v, reason })), confirmDismiss,
         cancelDismiss: () => { if (!busy.current) setVisit(v => ({ ...v, choosing: false, reason: "" })); },
-        toDoctor: () => setView("doctor"), retry: () => { if (!busy.current) setReloadKey(k => k + 1); },
+        retry: () => { if (!busy.current) setReloadKey(k => k + 1); },
         selectAnalysis: showAnalysis, reconcile, resumeAnalysis,
         usePrototype: ALLOW_PROTOTYPE_DATASET ? () => { if (!busy.current) { setPid(""); setSource("prototype"); } } : undefined,
       }} /> : <PhysicianView queue={queue} history={source === "backend" ? reviewed : []} decisions={decisions} onDecide={decide}

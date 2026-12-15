@@ -16,9 +16,9 @@ test("real PostgreSQL: nurse handoff, physician decision, reload, and separate d
   await page.getByText("Clinical findings and source observations", { exact: true }).click();
   await expect(page.locator("article").first()).toContainText("g/L");
   await page.getByRole("button", { name: "Send to physician", exact: true }).click();
-  await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Sent / })).toBeVisible();
   await page.reload(); await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
-  await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Sent / })).toBeVisible();
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await page.getByRole("button", { name: "Review patient" }).click();
   await page.getByRole("button", { name: "FIT order (stool blood test)", exact: true }).click();
@@ -40,7 +40,7 @@ test("real PostgreSQL: nurse handoff, physician decision, reload, and separate d
   await page.getByLabel("Nursing note", { exact: true }).fill("SYNTHETIC — Second follow-up. Review of findings.");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Open findings", exact: true }).click();
-  await expect(page.getByText("Sent to the physician.", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: /^Sent / })).toHaveCount(0);
   await page.getByRole("button", { name: "Dismiss with reason" }).click();
   await page.getByRole("radio", { name: "Physician already aware or investigation under way" }).click();
   await page.getByRole("button", { name: "Confirm dismissal" }).click();
@@ -48,7 +48,7 @@ test("real PostgreSQL: nurse handoff, physician decision, reload, and separate d
   await page.reload(); await page.getByRole("button", { name: /SYNTHETIC Laine/ }).click();
   await expect(page.getByText(/Dismissed: Physician already aware/)).toBeVisible();
   await page.getByLabel("Saved analysis", { exact: true }).selectOption(canonical.analysis_id);
-  await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Sent / })).toBeVisible();
   await expect(page.getByText(/Dismissed:/)).toHaveCount(0);
   await page.screenshot({ path: "test-results/real-workflow.png", fullPage: true });
   expect(errors).toEqual([]);

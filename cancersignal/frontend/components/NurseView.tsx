@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 
-import type { AnalysisResult, DataSource, Patient, PatientRecord } from "../lib/types";
+import type { LabResult, AnalysisResult, DataSource, Patient, PatientRecord } from "../lib/types";
 import { AnalysisEvidence } from "./AnalysisEvidence";
 import { ClinicalExplanationCard } from "./ClinicalExplanationCard";
 import { FindingsPanel, QCancerEstimateCard } from "./FindingsPanel";
@@ -58,7 +58,6 @@ export type NurseHandlers = {
   reason: (r: string) => void;
   confirmDismiss: () => void;
   cancelDismiss: () => void;
-  toDoctor: () => void;
   retry: () => void;
   usePrototype?: () => void;
 };
@@ -75,6 +74,7 @@ function StatusPill({ s }: { s: NurseState }) {
   let dot = "bg-[#16A34A] ring-[#DCFCE7]";
   let text = s.saved ? (s.checkedAt ? `checked ${s.checkedAt}` : "note checked") : "monitoring notes";
   let title = "CancerSignal active";
+  if (s.sent) return <span role="status" className="text-sm font-medium text-ok">{s.sendNotice || "Review requested"}</span>;
   if (s.saving) {
     dot = "bg-mute-3 ring-chip";
     text = "checking…";
@@ -304,6 +304,34 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
   );
 }
 
+function FlaggedResult({ lab, finding }: { lab: LabResult; finding?: string }) {
+  const id = useId();
+  const tip = useRef<HTMLSpanElement>(null);
+  function show(button: HTMLButtonElement) {
+    const el = tip.current;
+    if (!el) return;
+    const rect = button.getBoundingClientRect();
+    el.showPopover();
+    el.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - el.offsetWidth - 8)) + "px";
+    el.style.top = (rect.top > el.offsetHeight + 12 ? rect.top - el.offsetHeight - 7 : rect.bottom + 7) + "px";
+  }
+  const hide = () => tip.current?.hidePopover();
+  return (
+    <>
+      <button type="button" className="lab-flag" aria-describedby={id}
+        onMouseEnter={e => show(e.currentTarget)} onMouseLeave={hide}
+        onFocus={e => show(e.currentTarget)} onBlur={hide}
+        onClick={e => show(e.currentTarget)} onKeyDown={e => { if (e.key === "Escape") hide(); }}>
+        {lab.value} <span aria-label={lab.flag === "L" ? "low" : "high"}>{lab.flag}</span>
+      </button>
+      <span ref={tip} id={id} role="tooltip" popover="auto" className="lab-tip">
+        {lab.test} · {lab.flag === "L" ? "Low" : "High"}{lab.range && ` (reference ${lab.range})`}
+        {finding && <strong className="mt-1 block">CancerSignal flagged this result for review · {finding}</strong>}
+      </span>
+    </>
+  );
+}
+
 function RecordSection({ s, findingFor }: { s: NurseState; findingFor: (id: string) => { id: string } | undefined }) {
   if (!s.record || s.record.status === "loading") return <span className="text-sm text-mute-2">Loading patient record…</span>;
   if (s.record.status === "error") {
@@ -366,12 +394,15 @@ function RecordSection({ s, findingFor }: { s: NurseState; findingFor: (id: stri
             )}
             {r.labs.map((l, i) => {
               const f = findingFor(l.id);
+              const linked = s.useCS && (s.result?.status === "review" || s.result?.status === "urgent")
+                ? s.result.findings.find(item => item.sources.some(src => src.id === l.id))
+                : undefined;
               return (
                 <tr key={`${l.id}-${i}`} className={`border-t border-line-2 ${f ? "bg-hot-bg" : "bg-white"}`}>
                   <td className="px-3.5 py-2.5 text-mute">{l.date}</td>
                   <td className="px-3.5 py-2.5 font-semibold">{l.test}</td>
                   <td className={`px-3.5 py-2.5 ${l.flag ? "font-bold text-[#9A3412]" : "font-normal text-ink"}`}>
-                    {l.value} {l.flag && <span aria-label={l.flag === "L" ? "low" : "high"}>{l.flag}</span>}
+                    {l.flag ? <FlaggedResult lab={l} finding={linked?.title} /> : l.value}
                   </td>
                   <td className="px-3.5 py-2.5 text-mute-2">{l.range || "—"}</td>
                   <td className="px-3.5 py-2.5 text-mute-2">

@@ -46,8 +46,8 @@ async function save(page: Page) {
 test("handoff and physician decision persist across reload, reviewed leaves pending", async ({ page }) => {
   await mock(page); await page.goto("/"); await save(page);
   await page.getByRole("button", { name: "Send to physician", exact: true }).click();
-  await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
-  await page.reload(); await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Sent / })).toBeVisible();
+  await page.reload(); await expect(page.getByRole("status").filter({ hasText: /^Sent / })).toBeVisible();
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await page.getByRole("button", { name: "Review patient" }).click();
   await page.getByRole("button", { name: "FIT order (stool blood test)", exact: true }).click();
@@ -135,7 +135,11 @@ test("physician review isolates decisions and opens urgent evidence", async ({ p
   await button("Save").click();
   await button("Open findings").click();
   await button("Send to physician").click();
+  await expect(button("Open physician view")).toHaveCount(0);
   await button("Physician view").click();
+  await expect(page.locator("nav ol").first().getByRole("button")).toHaveText([
+    /Nieminen Pertti/, /Mäkelä Ritva/, /Lehtonen Juha/, /Salminen Emma/,
+  ]);
   await button("Review patient").click();
   await button("No action").click();
   await expect(page.getByText("Decision recorded")).toBeVisible();
@@ -165,4 +169,12 @@ test("note results distinguish clear records from an actionable alert", async ({
   await expect(page.getByText(/Structured English|No explanation available|browser only/)).toHaveCount(0);
   await button("Open findings").click();
   await expect(button("Send to physician")).toBeVisible();
+  await page.getByRole("tab", { name: "Lab results" }).click();
+  await button(/108 g/).hover();
+  await expect(page.getByRole("tooltip")).toContainText("CancerSignal flagged");
+  await button(/76 fl/).focus();
+  await expect(page.getByRole("tooltip")).toContainText("E-MCV · Low");
+  await expect(page.getByRole("tooltip")).not.toContainText("CancerSignal");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
 });

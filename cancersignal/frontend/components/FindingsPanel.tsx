@@ -64,7 +64,7 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
       )}
 
       {res.status === "urgent" ? (
-        <div className="flex flex-col gap-1 rounded-[10px] border border-red-line bg-red-soft p-3.5">
+        <div className="urgent-summary">
           <span className="flex items-center gap-2 text-base font-bold text-red-ink">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 3l10 18H2z" />
@@ -72,7 +72,7 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
             </svg>
             Urgent physician review
           </span>
-          <span className="text-[13.5px] leading-[1.45] text-red-ink">{res.summary}</span>
+          <span className="text-sm leading-relaxed text-mute">{res.summary}</span>
         </div>
       ) : (
         <div className="flex flex-col gap-1 rounded-[10px] bg-amber-soft p-3.5">
@@ -85,7 +85,7 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
         {res.findings.map((f) => (
           <div key={f.id} className="flex flex-col gap-1.5 rounded-[10px] border border-line-2 px-3.5 py-3">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-badge-bg px-2 py-0.5 text-[11.5px] font-bold text-badge-fg">{f.id}</span>
+              <span className="rounded-md bg-chip px-2 py-0.5 text-xs font-semibold text-mute">{f.id}</span>
               <span className="text-[14.5px] font-semibold">{f.title}</span>
               {f.priority === "urgent" && (
                 <span className="ml-auto shrink-0 rounded-md border border-red-line bg-red-soft px-2 py-0.5 text-[11.5px] font-bold text-red-ink uppercase">
@@ -125,7 +125,7 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
       )}
 
       {s.sendError && (
-        <div role="alert" className="rounded-[10px] border border-red-line bg-red-soft px-3.5 py-3 text-[13.5px] leading-[1.45] text-red-ink">
+        <div role="alert" className="rounded-[10px] border border-red-line bg-red-soft px-3.5 py-3 text-sm leading-relaxed text-mute">
           {s.sendError} You can try again.
         </div>
       )}
@@ -147,22 +147,6 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
             className="min-h-11 cursor-pointer rounded-[10px] border border-line-3 bg-white px-4 py-2.5 text-sm font-semibold text-ink"
           >
             Dismiss with reason
-          </button>
-        </div>
-      )}
-
-      {s.sent && (
-        <div className="flex flex-col gap-2 rounded-[10px] border border-brand-line bg-brand-tint px-3.5 py-3 text-[13.5px] leading-[1.45] text-brand-dark">
-          <span>
-            <strong>Sent to the physician.</strong>
-          </span>
-          {s.sendNotice && <span className="font-semibold">{s.sendNotice}</span>}
-          <button
-            type="button"
-            onClick={on.toDoctor}
-            className="min-h-11 cursor-pointer self-start rounded-lg border border-brand bg-white px-3.5 py-2 text-[13.5px] font-semibold text-brand"
-          >
-            Open physician view
           </button>
         </div>
       )}

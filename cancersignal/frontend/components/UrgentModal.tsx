@@ -9,22 +9,22 @@ export function UrgentModal({ patient, result, onOpen }: { patient: Patient; res
   useEffect(() => button.current?.focus(), []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(17,24,39,0.55)] p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(20,35,55,0.34)] p-4">
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="cs-urgent-title"
         aria-describedby="cs-urgent-summary"
-        className="cs-modal flex w-full max-w-[520px] flex-col overflow-hidden rounded-2xl border-3 border-red-main bg-white"
+        className="cs-modal flex w-full max-w-[520px] flex-col max-h-[90dvh] overflow-y-auto rounded-2xl bg-white shadow-xl"
       >
-        <div className="flex items-center gap-3 bg-red-main px-5.5 py-4.5 text-white">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <div className="flex items-center gap-3 bg-red-soft px-6 py-5 text-red-ink">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 3l10 18H2z" />
             <path d="M12 10v5M12 18v.5" />
           </svg>
           <div className="flex flex-col">
             <span className="text-[12.5px] font-semibold tracking-[0.06em] uppercase opacity-90">CancerSignal</span>
-            <span id="cs-urgent-title" className="text-[21px] font-bold">
+            <span id="cs-urgent-title" className="text-xl font-semibold">
               Urgent physician review
             </span>
           </div>
@@ -36,9 +36,9 @@ export function UrgentModal({ patient, result, onOpen }: { patient: Patient; res
           <span id="cs-urgent-summary" className="text-[15px] leading-normal text-ink-2">
             {result.summary}
           </span>
-          <ul className="m-0 flex flex-col gap-1.5 pl-5">
+          <ul className="m-0 flex flex-col list-disc gap-1.5 pl-5 marker:text-red-main">
             {result.findings.map((f) => (
-              <li key={f.id} className="text-[14.5px] font-semibold text-red-ink">
+              <li key={f.id} className="text-sm font-medium text-ink">
                 {f.title}
               </li>
             ))}
@@ -47,11 +47,10 @@ export function UrgentModal({ patient, result, onOpen }: { patient: Patient; res
             ref={button}
             type="button"
             onClick={onOpen}
-            className="min-h-13 cursor-pointer rounded-[10px] border-0 bg-red-main px-5.5 py-3 text-base font-bold text-white"
+            className="min-h-11 cursor-pointer self-end rounded-lg bg-header px-5 py-2 text-sm font-semibold text-white"
           >
             Open findings
           </button>
-          <span className="text-center text-[12.5px] text-mute-2">This alert stays until the findings are opened.</span>
         </div>
       </div>
     </div>
