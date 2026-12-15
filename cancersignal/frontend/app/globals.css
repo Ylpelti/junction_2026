@@ -182,7 +182,36 @@ button:focus-visible {
 .time { font-size: 13px; font-weight: 650; color: var(--color-brand-dark); font-variant-numeric: tabular-nums; padding-top: 1px; }
 .time:empty { display: none; }
 .chart { padding: clamp(16px,2vw,32px); gap: 18px; overflow-wrap: anywhere; }
-.queue { width: min(100%,1120px); margin-inline: auto; }
+.schedule .refresh { padding: 6px; font-size: 13px; color: var(--color-brand); }
+.schedule button { cursor: pointer; }
+.group-label {
+  margin: 8px 10px 0;
+  color: var(--color-mute-2);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.case-summary, .case-details {
+  border-radius: 15px;
+  padding: 18px;
+  background: #ffffffc9;
+  border: 1px solid white;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.case-summary h3, .case-details summary, .record-decision summary { font-weight: 650; }
+.case-summary p, .case-details[open] > section { margin-top: 8px; }
+.case-details summary, .record-decision summary { cursor: pointer; }
+.record-decision { border-top: 1px solid #c9dbe3; padding-top: 18px; }
+.record-decision summary {
+  width: fit-content;
+  padding: 12px 18px;
+  background: var(--color-header);
+  color: white;
+  border-radius: 11px;
+  font-size: 14px;
+}
 .identity { flex-wrap: wrap; gap: 16px; }
 .avatar {
   width: 56px;

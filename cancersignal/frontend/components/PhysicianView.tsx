@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatMeasurement } from "../lib/format";
 import { displayDate } from "../lib/mappers";
 import { ClinicalExplanationCard } from "./ClinicalExplanationCard";
@@ -6,15 +7,15 @@ import { QCancerEstimateCard } from "./FindingsPanel";
 import { AnalysisEvidence } from "./AnalysisEvidence";
 import type { QueueItem, QueueLevel } from "../lib/types";
 
-const STYLE: Record<QueueLevel, { chip: string; chipCls: string; stripe: string }> = {
-  urgent: { chip: "Urgent · CancerSignal", chipCls: "bg-red-soft text-red-ink", stripe: "bg-red-main" },
-  review: { chip: "CancerSignal", chipCls: "bg-amber-soft text-amber-dark", stripe: "bg-amber-edge" },
-  normal: { chip: "Routine", chipCls: "bg-chip text-mute", stripe: "bg-field" },
+const STYLE: Record<QueueLevel, { chip: string; chipCls: string }> = {
+  urgent: { chip: "Urgent", chipCls: "bg-red-soft text-red-ink" },
+  review: { chip: "Review", chipCls: "bg-amber-soft text-amber-dark" },
+  normal: { chip: "Routine", chipCls: "bg-chip text-mute" },
 };
 
 const CS_ACTIONS: [string, DecisionAction][] = [
-  ["Simulate FIT order (stool blood test)", "fit_ordered"],
-  ["Simulate referral to specialist care", "referral_made"],
+  ["FIT order (stool blood test)", "fit_ordered"],
+  ["Specialist referral", "referral_made"],
   ["No action", "no_action"],
 ];
 
@@ -92,112 +93,125 @@ function Reasons({ item }: { item: QueueItem }) {
 }
 
 export function PhysicianView({ queue, history = [], busy, decisions, onDecide, loading, notice, onRefresh }: Props) {
-  const waiting = queue.filter((q) => !decisions[q.key]).length;
+  const [selected, select] = useState<string>();
+  const pending = queue.filter(q => !decisions[q.key] && q.status !== "reviewed");
+  const reviewed = [...queue.filter(q => decisions[q.key] || q.status === "reviewed"), ...history];
+  const current = [...pending, ...reviewed].find(q => q.key === selected) ?? pending[0] ?? reviewed[0];
+
+  function patientList(items: QueueItem[]) {
+    return (
+      <ol>
+        {items.map(q => (
+          <li key={q.key}>
+            <button type="button" aria-pressed={q.key === current?.key} disabled={!!busy}
+              onClick={() => select(q.key)} className="w-full text-left">
+              <span className="flex flex-wrap items-center justify-between gap-1">
+                <strong className="text-sm">{q.name}</strong>
+                <span className="text-xs text-mute">{q.time}</span>
+              </span>
+              <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-mute">
+                <Priority item={q} /> {q.demo}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  return (
+    <main className="workspace">
+      <nav className="schedule glass" aria-label="Consultation queue">
+        <div className="flex items-center justify-between">
+          <h1 className="text-lg font-bold">Consultations</h1>
+          {onRefresh && <button className="refresh" disabled={loading || !!busy} onClick={onRefresh}>Refresh</button>}
+        </div>
+        {loading && <span role="status">Loading the review queue…</span>}
+        {!loading && !notice && !pending.length && <p className="px-2 text-sm">No pending review requests.</p>}
+        {pending.length > 0 && <>
+          <h2 className="group-label">Waiting · {pending.length}</h2>
+          {patientList(pending)}
+        </>}
+        {reviewed.length > 0 && <>
+          <h2 className="group-label">Reviewed · {reviewed.length}</h2>
+          {patientList(reviewed)}
+        </>}
+      </nav>
+      <div className="chart glass">
+        {notice && <div role="alert" className="rounded-xl bg-red-soft p-4 text-sm text-red-ink">{notice}</div>}
+        {current && <CaseReview key={current.key} q={current} decision={decisions[current.key]}
+          busy={busy} loading={loading} onDecide={onDecide} />}
+      </div>
+    </main>
+  );
+}
+
+function Priority({ item }: { item: QueueItem }) {
+  const style = STYLE[item.level];
+  return <span className={`rounded-md px-2 py-1 text-xs font-semibold ${style.chipCls}`}>{style.chip}</span>;
+}
+
+function CaseReview({ q, decision, busy, loading, onDecide }: Pick<Props, "busy" | "loading" | "onDecide"> & {
+  q: QueueItem;
+  decision?: string;
+}) {
+  const observations = q.observations ?? q.analysis?.sourceObservations ?? [];
+  // Match recorded test codes/status only. Never infer a need to repeat a test.
+  const isFit = (code: string | null) => ["SYNTHETIC-FIT", "F-HB-FIT", "FIT"].includes((code ?? "").toUpperCase());
+  const completed = observations.filter(o => o.status === "completed" && (o.observation_type === "investigation" || (o.observation_type === "laboratory" && isFit(o.code))));
+  const completedFit = completed.some(o => isFit(o.code));
+  const actions = q.cs ? CS_ACTIONS : ([["Acknowledge", "acknowledged"]] as [string, DecisionAction][]);
   return (
     <>
-      <main className="chart glass queue">
-        <span className="text-sm text-mute">Dr M. Salo · Physician on duty</span>
-        <div className="flex flex-wrap items-baseline gap-3.5">
-          <h1 className="m-0 text-xl font-bold">Consultation queue</h1>
-          <span className="text-[13.5px] text-mute">{waiting} waiting · sorted by urgency</span>
-          {onRefresh && (
-            <button
-              type="button"
-              onClick={onRefresh}
-              className="ml-auto min-h-11 cursor-pointer rounded-lg border border-field bg-white px-3.5 py-2 text-[13.5px] font-semibold text-ink"
-            >
-              Refresh queue
-            </button>
-          )}
+      <header className="identity">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">{q.name}</h2>
+          <span className="text-sm text-mute">{q.demo}</span>
         </div>
-        {loading && (
-          <span role="status" className="text-sm text-mute-2">
-            Loading the review queue…
-          </span>
-        )}
-        {notice && (
-          <div role="alert" className="rounded-xl border border-red-line bg-red-soft px-4 py-3 text-sm text-red-ink">
-            {notice}
+        <Priority item={q} />
+        <div className="visit"><span>Received {q.time}</span>{q.from}</div>
+      </header>
+      <section aria-label="Clinical summary" lang="en" className="case-summary">
+        <h3>Clinical summary</h3>
+        <p>{q.clinicalExplanation?.summary_en || q.summary || "No saved clinical summary is available."}</p>
+        {q.clinicalExplanation?.findings.slice(0, 3).map(f => <p key={f.key}>{f.text_en}</p>)}
+        {!q.clinicalExplanation && q.origin === "backend" && <p className="text-xs text-mute">Structured explanation unavailable. Showing the saved summary.</p>}
+      </section>
+      {completed.length > 0 && <section aria-label="Completed tests" className="case-summary">
+        <h3>Completed tests</h3>
+        {completed.map(o => <p key={o.id}>{o.code ?? "Test"} · {formatMeasurement(o.numeric_value, o.unit)} · {displayDate(o.observed_at)}</p>)}
+      </section>}
+      {q.cs && q.findings.length > 0 && (
+        <details className="case-details" open={q.level === "urgent"}>
+          <summary>Alert evidence ({q.findings.length})</summary>
+          <Reasons item={q} />
+        </details>
+      )}
+      {q.clinicalExplanation && <ClinicalExplanationCard value={q.clinicalExplanation} triggeredRuleIds={q.analysis?.triggeredRuleIds} showSummary={false} />}
+      {q.analysis && <AnalysisEvidence analysis={q.analysis} />}
+      {q.analysis?.qcancer && <details className="case-details">
+        <summary>QCancer estimate</summary>
+        <QCancerEstimateCard estimate={q.analysis.qcancer} />
+      </details>}
+      {decision ? (
+        <p className="font-semibold text-ok">Decided: {decision}</p>
+      ) : q.status === "reviewed" ? (
+        <p>Reviewed · saved decision unavailable</p>
+      ) : (
+        <details className="record-decision">
+          <summary>Record decision</summary>
+          <p className="my-3 text-sm text-mute">Review existing results first. These are recording options, not recommendations.</p>
+          <div className="flex flex-wrap gap-2">
+            {actions.map(([label, result]) => (
+              <button key={result} type="button" onClick={() => onDecide(q.key, result)}
+                disabled={!!busy || loading}
+                className="min-h-11 cursor-pointer rounded-lg border border-field bg-white px-4 text-sm font-semibold">
+                {busy === q.key ? "Saving decision…" : result === "fit_ordered" && completedFit ? "Repeat FIT" : label}
+              </button>
+            ))}
           </div>
-        )}
-        <p className="text-sm text-mute">Simulation only. These actions create no real medical orders or referrals.</p>
-        {!loading && !notice && queue.length === 0 && <p>No pending review requests.</p>}
-        <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {[...queue, ...history].map((q, index) => {
-            const st = STYLE[q.level];
-            const decision = decisions[q.key];
-            const observations = q.observations ?? q.analysis?.sourceObservations ?? [];
-            // Match recorded test codes/status only. Never infer a need to repeat a test.
-            const isFit = (code: string | null) => ["SYNTHETIC-FIT", "F-HB-FIT", "FIT"].includes((code ?? "").toUpperCase());
-            const completed = observations.filter(o => o.status === "completed" && (o.observation_type === "investigation" || (o.observation_type === "laboratory" && isFit(o.code))));
-            const completedFit = completed.some(o => isFit(o.code));
-            const actions = q.cs ? CS_ACTIONS : ([["Acknowledge", "acknowledged"]] as [string, DecisionAction][]);
-            return (
-              <li key={q.key} className="flex overflow-hidden rounded-xl border border-line bg-white">
-                <span className={`w-1.5 shrink-0 ${st.stripe}`} aria-hidden="true" />
-                <div className="flex min-w-0 flex-1 flex-col gap-2 px-4 py-3.5">
-                  {index === queue.length && history.length > 0 && <h2 className="text-base font-bold">Reviewed history</h2>}
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className={`rounded-full px-2.5 py-[3px] text-xs font-bold ${st.chipCls}`}>{st.chip}</span>
-                    <span className="text-[15px] font-bold">{q.name}</span>
-                    <span className="text-[13px] text-mute">{q.demo}</span>
-                    {q.origin === "demo" && (
-                      <span className="rounded-md bg-chip px-2 py-0.5 text-[11.5px] font-semibold text-mute">Demo data</span>
-                    )}
-                    {q.origin === "local" && (
-                      <span className="rounded-md bg-chip px-2 py-0.5 text-[11.5px] font-semibold text-mute">Browser only · not saved</span>
-                    )}
-                    <span className="ml-auto text-[12.5px] text-mute-2">
-                      Received {q.time} · {q.from}
-                    </span>
-                  </div>
-                  <section aria-label="Clinical summary" lang="en" className="text-sm leading-normal text-ink-2">
-                    <p className="m-0 font-semibold">{q.clinicalExplanation?.summary_en || q.summary || "No saved clinical summary is available."}</p>
-                    {q.clinicalExplanation?.findings.slice(0, 3).map(f => <p key={f.key} className="m-0">{f.text_en}</p>)}
-                    {!q.clinicalExplanation && q.origin === "backend" && <p className="text-xs text-mute">Structured English explanation unavailable; showing the saved summary.</p>}
-                  </section>
-                  {q.analysis?.sourceObservations?.filter(o => o.numeric_value !== null).map(o => <p key={o.id} className="m-0 text-sm">{o.code}: {formatMeasurement(o.numeric_value, o.unit)} · {displayDate(o.observed_at)}</p>)}
-                  {completed.length > 0 && <section aria-label="Completed tests" className="text-sm">
-                    <strong>Kirjatut valmistuneet tutkimukset</strong>
-                    {completed.map(o => <p key={o.id} className="m-0">{o.code ?? "Tutkimus"} · {formatMeasurement(o.numeric_value, o.unit)} · {displayDate(o.observed_at)} · completed</p>)}
-                    <p className="m-0 text-mute">A completed test does not imply a recommendation to repeat it.</p>
-                  </section>}
-                  {q.clinicalExplanation && <ClinicalExplanationCard value={q.clinicalExplanation} triggeredRuleIds={q.analysis?.triggeredRuleIds} showSummary={false} />}
-                  {q.cs && q.findings.length > 0 && <Reasons item={q} />}
-                  {q.analysis?.qcancer && <QCancerEstimateCard estimate={q.analysis.qcancer} />}
-                  {q.analysis && <AnalysisEvidence analysis={q.analysis} />}
-                  {q.status === "reviewed" && !decision && <span>Reviewed · saved decision unavailable</span>}
-                  {decision ? (
-                    <span className="text-[13.5px] font-semibold text-ok">
-                      Decided: {decision}
-                      {q.origin === "backend" && <span className="font-normal text-mute-2"> (saved simulation)</span>}
-                    </span>
-                  ) : q.status !== "reviewed" ? (
-                    <details className="text-sm">
-                      <summary className="cursor-pointer font-semibold">Record a simulated decision</summary>
-                      <p className="text-mute">These are clinician-selected recording options, not recommendations. Review the existing results before choosing an action.</p>
-                      <div className="flex flex-wrap gap-2">
-                      {actions.map(([label, result]) => (
-                        <button
-                          key={label}
-                          type="button"
-                          onClick={() => onDecide(q.key, result)}
-                          disabled={!!busy || loading}
-                          className="min-h-11 cursor-pointer rounded-lg border border-field bg-white px-3.5 py-2 text-[13.5px] font-semibold text-ink"
-                        >
-                          {busy === q.key ? "Saving decision…" : result === "fit_ordered" && completedFit ? "Simulate repeat FIT (clinician choice)" : label}
-                        </button>
-                      ))}
-                      </div>
-                    </details>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="m-0 text-[12.5px] text-mute-2">CancerSignal sets the order only. The physician makes every decision.</p>
-      </main>
+        </details>
+      )}
     </>
   );
 }

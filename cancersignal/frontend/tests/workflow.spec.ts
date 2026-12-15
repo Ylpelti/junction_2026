@@ -49,13 +49,13 @@ test("handoff and physician decision persist across reload, reviewed leaves pend
   await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
   await page.reload(); await expect(page.getByText("Sent to the physician.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
-  await page.getByText("Record a simulated decision", { exact: true }).click();
-  await page.getByRole("button", { name: "Simulate FIT order (stool blood test)", exact: true }).click();
+  await page.getByText("Record decision", { exact: true }).click();
+  await page.getByRole("button", { name: "FIT order (stool blood test)", exact: true }).click();
   await expect(page.getByText("No pending review requests.")).toBeVisible();
   await expect(page.getByText(/Decided: FIT ordered/)).toBeVisible();
   await page.reload(); await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await expect(page.getByText(/Decided: FIT ordered/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Simulate FIT order/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /FIT order/ })).toHaveCount(0);
 });
 test("dismissal restores exact reason and does not cross patient boundaries", async ({ page }) => {
   await mock(page); await page.goto("/"); await save(page);
@@ -93,7 +93,8 @@ test("live queue failure never displays plausible prototype requests", async ({ 
   await page.getByRole("button", { name: "Demo settings" }).click();
   await page.getByRole("button", { name: "Prototype data", exact: true }).click();
   await page.keyboard.press("Escape");
-  await expect(page.getByText("Demo data").first()).toBeVisible();
+  await expect(page.getByText("Synthetic data · Local")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Mäkelä Ritva/ })).toBeVisible();
 });
 test("selecting the active patient preserves the loaded analysis", async ({ page }) => {
   await mock(page); await page.goto("/"); await save(page);
@@ -121,4 +122,25 @@ test("late patient response cannot replace the next patient's history", async ({
   // Wait for the intentionally delayed first patient response via a route event.
   await page.waitForTimeout(350);
   await expect(page.getByText("SYNTHETIC source record", { exact: true })).toHaveCount(0);
+});
+
+test("physician review isolates decisions and opens urgent evidence", async ({ page }) => {
+  await mock(page);
+  await page.goto("/");
+  const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  await button("Demo settings").click();
+  await button("Prototype data").click();
+  await page.keyboard.press("Escape");
+  await button(/Nieminen Pertti/).click();
+  await button("Save").click();
+  await button("Open findings").click();
+  await button("Send to physician").click();
+  await button("Physician view").click();
+  await button(/Mäkelä Ritva/).click();
+  await page.getByText("Record decision", { exact: true }).click();
+  await expect(button("No action")).toBeVisible();
+  await button(/Nieminen Pertti/).click();
+  await expect(button("No action")).not.toBeVisible();
+  await expect(page.getByRole("heading", { name: "Matched rules" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Clinical summary" })).toHaveCount(1);
 });

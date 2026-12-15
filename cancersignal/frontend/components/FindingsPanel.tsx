@@ -56,10 +56,6 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
         )}
       </div>
 
-      {res.origin === "prototype" && (
-        <span className="self-start rounded-md bg-chip px-2 py-1 text-xs font-semibold text-mute">Prototype demo data · not from the backend</span>
-      )}
-
       {s.unresolved && s.blocked && (
         <div role="alert" className="rounded-[10px] bg-bar px-3.5 py-3 text-[13.5px] leading-[1.45] text-white">
           <strong>Respond to this alert before moving on.</strong> Send it to the physician or dismiss it with a reason.

@@ -27,8 +27,9 @@ export function DemoBar({ view, onView, useCS, onToggleCS, source, onSource, onR
       </div>
       <div className="tools">
         <div role="status" className="text-right text-xs text-mute">
-          <strong>{prototype ? "Prototype · sample findings" : "Backend demo · saved records"}</strong>
-          <div>Synthetic patients{prototype && " · session only"}</div>
+          <span title={prototype ? "Sample findings · session only" : "Backend records"}>
+            Synthetic data · {prototype ? "Local" : "Backend"}
+          </span>
         </div>
         <button popoverTarget="settings" aria-label="Demo settings" title="Demo settings" className="settings-button">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
