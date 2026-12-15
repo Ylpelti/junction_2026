@@ -214,11 +214,6 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
           Dismissed: {s.dismissed}. Synthetic workflow action.
         </div>
       )}
-
-      <p className="m-0 border-t border-line-2 pt-3 text-xs leading-[1.45] text-mute-2">
-        Decision support only. Deterministic rules with cited sources decide when to alert; the language model extracts and explains. No alert does not
-        rule out cancer.
-      </p>
     </aside>
   );
 }

@@ -38,8 +38,8 @@ function Reasons({ item }: { item: QueueItem }) {
   // Show the rule ID (e.g. "SUO-08") when the rule text starts with one.
   const urgentRules = item.findings.filter((f) => f.priority === "urgent").map((f) => f.rule.match(/^[A-Z]+-\d+/)?.[0] ?? f.rule);
   return (
-    <section aria-label={`Reasons for the CancerSignal alert for ${item.name}`} className="flex flex-col gap-2.5 border-t border-line-2 pt-2.5">
-      <h3 className="m-0 text-[12.5px] font-semibold tracking-[0.06em] text-mute-2 uppercase">Matched rules</h3>
+    <section aria-label={`Reasons for the CancerSignal alert for ${item.name}`} className="rules">
+      <h3 className="sr-only">Matched rules</h3>
       {item.level === "urgent" && urgentRules.length > 0 && (
         <p className="m-0 rounded-lg border border-red-line bg-red-soft px-3 py-2 text-[13.5px] leading-[1.45] text-red-ink">
           <strong>Urgent</strong> because {urgentRules.length === 1 ? "this rule is" : "these rules are"} marked urgent in the rulebook:{" "}
@@ -47,7 +47,7 @@ function Reasons({ item }: { item: QueueItem }) {
         </p>
       )}
       {item.findings.map((f) => (
-        <div key={f.id} className="flex flex-col gap-1.5 rounded-[10px] border border-line-2 px-3.5 py-2.5">
+        <div key={f.id} className="rule">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-badge-bg px-2 py-0.5 text-[11.5px] font-bold text-badge-fg">{f.id}</span>
             <span className="text-[14px] font-semibold">{f.title}</span>
@@ -87,7 +87,6 @@ function Reasons({ item }: { item: QueueItem }) {
           </ul>
         </details>
       )}
-      <p className="m-0 text-xs text-mute-2">Decision support only. No alert does not rule out cancer.</p>
     </section>
   );
 }
@@ -121,7 +120,7 @@ export function PhysicianView({ queue, history = [], busy, decisions, onDecide, 
 
   return (
     <main className="workspace">
-      <nav className="schedule glass" aria-label="Consultation queue">
+      <nav className="schedule" aria-label="Consultation queue">
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-bold">Consultations</h1>
           {onRefresh && <button className="refresh" disabled={loading || !!busy} onClick={onRefresh}>Refresh</button>}
@@ -137,7 +136,7 @@ export function PhysicianView({ queue, history = [], busy, decisions, onDecide, 
           {patientList(reviewed)}
         </>}
       </nav>
-      <div className="chart glass">
+      <div className="chart">
         {notice && <div role="alert" className="rounded-xl bg-red-soft p-4 text-sm text-red-ink">{notice}</div>}
         {current && <CaseReview key={current.key} q={current} decision={decisions[current.key]}
           busy={busy} loading={loading} onDecide={onDecide} />}
@@ -164,6 +163,7 @@ function CaseReview({ q, decision, busy, loading, onDecide }: Pick<Props, "busy"
   return (
     <>
       <header className="identity">
+        <span aria-hidden="true" className="avatar">{q.name.split(" ").slice(0, 2).map(part => part[0]).join("")}</span>
         <div>
           <h2 className="text-2xl font-bold tracking-tight">{q.name}</h2>
           <span className="text-sm text-mute">{q.demo}</span>
@@ -172,7 +172,13 @@ function CaseReview({ q, decision, busy, loading, onDecide }: Pick<Props, "busy"
         <div className="visit"><span>Received {q.time}</span>{q.from}</div>
       </header>
       <section aria-label="Clinical summary" lang="en" className="case-summary">
-        <h3>Clinical summary</h3>
+        <h3>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+            <rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="white"/>
+            <path d="M8 11h8m-8 4h6"/>
+          </svg>
+          Clinical summary
+        </h3>
         <p>{q.clinicalExplanation?.summary_en || q.summary || "No saved clinical summary is available."}</p>
         {q.clinicalExplanation?.findings.slice(0, 3).map(f => <p key={f.key}>{f.text_en}</p>)}
         {!q.clinicalExplanation && q.origin === "backend" && <p className="text-xs text-mute">Structured explanation unavailable. Showing the saved summary.</p>}
@@ -182,7 +188,7 @@ function CaseReview({ q, decision, busy, loading, onDecide }: Pick<Props, "busy"
         {completed.map(o => <p key={o.id}>{o.code ?? "Test"} · {formatMeasurement(o.numeric_value, o.unit)} · {displayDate(o.observed_at)}</p>)}
       </section>}
       {q.cs && q.findings.length > 0 && (
-        <details className="case-details" open={q.level === "urgent"}>
+        <details className="case-details" open={q.level === "urgent" || q.findings.length === 1}>
           <summary>Alert evidence ({q.findings.length})</summary>
           <Reasons item={q} />
         </details>
@@ -200,7 +206,6 @@ function CaseReview({ q, decision, busy, loading, onDecide }: Pick<Props, "busy"
       ) : (
         <details className="record-decision">
           <summary>Record decision</summary>
-          <p className="my-3 text-sm text-mute">Review existing results first. These are recording options, not recommendations.</p>
           <div className="flex flex-wrap gap-2">
             {actions.map(([label, result]) => (
               <button key={result} type="button" onClick={() => onDecide(q.key, result)}

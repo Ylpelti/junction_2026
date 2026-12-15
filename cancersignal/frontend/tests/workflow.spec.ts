@@ -141,6 +141,6 @@ test("physician review isolates decisions and opens urgent evidence", async ({ p
   await expect(button("No action")).toBeVisible();
   await button(/Nieminen Pertti/).click();
   await expect(button("No action")).not.toBeVisible();
-  await expect(page.getByRole("heading", { name: "Matched rules" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /Reasons for the CancerSignal alert/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Clinical summary" })).toHaveCount(1);
 });

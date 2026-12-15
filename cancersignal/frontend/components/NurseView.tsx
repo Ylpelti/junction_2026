@@ -135,7 +135,7 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
       )}
 
       <div className="workspace">
-        <nav aria-label="Today's appointments" className="schedule glass">
+        <nav aria-label="Today's appointments" className="schedule">
           <div className="flex items-baseline justify-between px-1.5 pb-1.5">
             <span className="text-sm font-bold">{s.source === "backend" ? "Patients" : "Appointments"}</span>
             <span className="text-[12.5px] text-mute-2">Sat 14 Nov 2026</span>
@@ -176,7 +176,7 @@ export function NurseView({ s, on }: { s: NurseState; on: NurseHandlers }) {
             })}
         </nav>
 
-        <main className="chart glass">
+        <main className="chart">
           {s.useCS && (!s.patient || s.tab !== "notes") && <StatusPill s={s} />}
           {s.patients.status === "error" && (
             <Notice tone="error">

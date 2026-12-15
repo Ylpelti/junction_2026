@@ -102,5 +102,5 @@ test("a recorded completed FIT is visible and generic actions do not recommend r
   await expect(page.getByRole("button", { name: /Repeat FIT/ })).not.toBeVisible();
   await page.getByText("Record decision", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Repeat FIT" })).toBeVisible();
-  await expect(page.getByText(/not recommendations/)).toBeVisible();
+  await expect(page.getByText(/Review existing results first|Decision support only/)).toHaveCount(0);
 });
