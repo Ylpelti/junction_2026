@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { patient, second, observation, run, review } from "./fixtures";
 
 test.skip(!!process.env.E2E_REAL, "Mocked suite is separate from real PostgreSQL suite");
-async function mock(page: Page, options: { failedDismissal?: boolean; lostNote?: boolean; slowPatient?: boolean } = {}) {
+async function mock(page: Page, options: { failedSend?: boolean; failedDismissal?: boolean; lostNote?: boolean; slowPatient?: boolean } = {}) {
   let runs: typeof run[] = [], requests: typeof review[] = [], dismissal: any = null, decision: any = null;
   let notes: any[] = []; let notePosts = 0;
   await page.route("**/api/v1/**", async route => {
@@ -31,6 +31,7 @@ async function mock(page: Page, options: { failedDismissal?: boolean; lostNote?:
       return send(decision ?? {}, decision ? 200 : 404);
     }
     if (path.endsWith("/review-requests")) {
+      if (post && options.failedSend) return send({}, 503);
       if (post) { if (!requests.length) requests = [{ ...review, analysis: runs[0] }]; return send(requests[0], 201); }
       return send(requests.filter(r => (url.searchParams.get("status") === "all" || r.status === url.searchParams.get("status")) && (!url.searchParams.has("patient_id") || r.patient_id === url.searchParams.get("patient_id"))));
     }
@@ -46,8 +47,8 @@ async function save(page: Page) {
 test("handoff and physician decision persist across reload, reviewed leaves pending", async ({ page }) => {
   await mock(page); await page.goto("/"); await save(page);
   await page.getByRole("button", { name: "Send to physician", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: /^Sent / })).toBeVisible();
-  await page.reload(); await expect(page.getByRole("status").filter({ hasText: /^Sent / })).toBeVisible();
+  await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();
+  await page.reload(); await expect(page.getByText("Sent to the physician for review.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Physician view", exact: true }).click();
   await page.getByRole("button", { name: "Review patient" }).click();
   await page.getByRole("button", { name: "FIT order (stool blood test)", exact: true }).click();
@@ -135,6 +136,7 @@ test("physician review isolates decisions and opens urgent evidence", async ({ p
   await button("Save").click();
   await button("Open findings").click();
   await button("Send to physician").click();
+  await expect(page.getByText("Sent to the physician for review.")).toBeVisible();
   await expect(button("Open physician view")).toHaveCount(0);
   await button("Physician view").click();
   await expect(page.locator("nav ol").first().getByRole("button")).toHaveText([
@@ -177,4 +179,13 @@ test("note results distinguish clear records from an actionable alert", async ({
   await expect(page.getByRole("tooltip")).not.toContainText("CancerSignal");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
+});
+
+test("an unconfirmed handoff shows retry without a success message", async ({ page }) => {
+  await mock(page, { failedSend: true });
+  await page.goto("/");
+  await save(page);
+  await page.getByRole("button", { name: "Send to physician" }).click();
+  await expect(page.getByRole("button", { name: "Try sending again" })).toBeVisible();
+  await expect(page.getByText("Sent to the physician for review.")).toHaveCount(0);
 });

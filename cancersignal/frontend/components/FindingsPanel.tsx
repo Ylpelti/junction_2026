@@ -130,6 +130,16 @@ export function FindingsPanel({ s, on }: { s: NurseState; on: NurseHandlers }) {
         </div>
       )}
 
+      {s.sent && (
+        <div role="status" className="note-clear flex items-center gap-2 font-semibold">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m7.5 12 3 3 6-6" />
+          </svg>
+          Sent to the physician for review.
+        </div>
+      )}
+
       {canRequest && (
         <div className="flex flex-wrap gap-2.5">
           <button
